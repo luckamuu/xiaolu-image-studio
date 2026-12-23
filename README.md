@@ -4,7 +4,7 @@
   <h1>Xiaolu Huijing · AI Image Studio</h1>
   <p>A local AI image workspace of your own: text-to-image, reference-guided editing, versioned edits, a grouped gallery, and a four-language interface.</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.1-3b82f6?style=flat-square" alt="release v1.1.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.2-3b82f6?style=flat-square" alt="release v1.1.2" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-18%20passed-22c55e?style=flat-square" alt="18 tests passed" />
@@ -28,8 +28,8 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
 
 **[⬇️ Download the latest installer from Releases](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- Current version: **v1.1.1** (Windows 10 / 11 · x64)
-- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.1.1-x64.exe`
+- Current version: **v1.1.2** (Windows 10 / 11 · x64)
+- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.1.2-x64.exe`
 - Run the installer and choose an install folder. It creates Desktop and Start Menu shortcuts named “小鹿绘境”.
 - Bring your own API key. The app ships with no credits or built-in keys.
 - The installer is **not code-signed**, so Windows SmartScreen may show “Unknown publisher”. Choose “More info → Run anyway” if you trust it. The SHA-256 is listed on the corresponding Release page for verification.
@@ -172,14 +172,14 @@ release/                  build output (gitignored)
 - Gallery E2E (isolated copy): search, create group, rename, multi-select move, drag-to-group, delete group + file cleanup, dissolve, select-all delete, empty state and same-group version switching.
 - UI languages: switching and persistence for 简体 / 繁體 / English / 日本語; scans of main UI, model settings, gallery and dialogs found no untranslated text/attributes in English.
 
-## Highlights in v1.1.1
+## Highlights in v1.1.2
 
 - New two-slot Model settings: Image model + optional Prompt model, with Base URL, API format, API Key, Load models and manual model IDs.
 - Multiple reference images (up to 8, reorder/remove), custom aspect ratios, prompt refinement and undo refinement.
 - Top-bar “Create | Gallery”: local groups, search, multi-select move/delete, drag-to-group and same-group version navigation.
 - Four-language interface: 简体中文 / 繁體中文 / English / 日本語.
 - Local library upgraded to a grouped structure (`groups` + `groupId`); legacy records go to “Ungrouped” and remain available.
-- Fixed work numbering after deletion: remaining works are compacted to v1…vN (titles updated too), and an emptied library starts again from v1 / “作品 01”. Saved “continue editing” source labels are refreshed as well.
+- Fixed numbering after deletion and grouping: library work numbers/titles compact to 1…N, while the displayed version (`vN`) is now calculated inside each group (ungrouped works keep library order). An emptied library restarts at v1 / “作品 01”, and “Continue editing” labels follow the current group version.
 
 ## Known limitations
 

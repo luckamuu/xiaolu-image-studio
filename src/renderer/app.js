@@ -378,7 +378,7 @@
       let thumbUrl;
       if (source.kind === 'record') {
         const record = recordById(source.recordId);
-        displayName = record ? `v${record.seq} · ${record.title}` : '生成结果';
+        displayName = record ? `${recordVersionTag(record)} · ${record.title}` : '生成结果';
         displayTag = '生成结果';
         thumbUrl = record ? assetThumb(record) : '';
       } else {
@@ -540,7 +540,7 @@
     } else {
       const file = comparing ? compareSource.file : record.file;
       applyArtRatio(0, 0);
-      artFrame.innerHTML = `<img src="${escapeHTML(assetUrl(file))}" alt="${escapeHTML(comparing ? '原始参考图' : record.title + ' · v' + record.seq)}" draggable="false">`;
+      artFrame.innerHTML = `<img src="${escapeHTML(assetUrl(file))}" alt="${escapeHTML(comparing ? '原始参考图' : recordDisplayLabel(record))}" draggable="false">`;
       const img = artFrame.querySelector('img');
       if (img) {
         const setRatio = () => {
@@ -550,7 +550,7 @@
         if (img.complete) setRatio();
         else img.addEventListener('load', setRatio, { once: true });
       }
-      artFrame.setAttribute('aria-label', comparing ? '原始参考图' : `${record.title} · v${record.seq}`);
+      artFrame.setAttribute('aria-label', comparing ? '原始参考图' : `${record.title} · ${recordVersionTag(record)}`);
     }
     $('#artStage').classList.toggle('is-loading', state.generating);
     $('#emptyLayer').hidden = !!record || state.generating;
@@ -563,10 +563,10 @@
       $('#resultChipStrong').textContent = '等待第一张作品';
     } else if (comparing) {
       $('#resultChipText').textContent = '正在对比';
-      $('#resultChipStrong').textContent = `原始参考图 · ${compareSource.name || '参考图'}`;
+      $('#resultChipStrong').textContent = `原始参考图 · ${sourceDisplayLabel(compareSource)}`;
     } else {
       $('#resultChipText').textContent = '当前结果';
-      $('#resultChipStrong').textContent = `v${record.seq} · ${record.title}`;
+      $('#resultChipStrong').textContent = recordDisplayLabel(record);
     }
 
     const compareBtn = $('#compareBtn');
@@ -611,6 +611,32 @@
     return state.records
       .filter(item => (item.groupId || null) === (record.groupId || null))
       .sort((a, b) => Number(a.seq) - Number(b.seq));
+  }
+
+  /** Display version number: v1..vN inside each group; loose (ungrouped) works keep their library seq. */
+  function recordVersionNumber(record) {
+    if (!record) return 1;
+    if (record.groupId) {
+      const index = groupRecords(record).findIndex(item => item.id === record.id);
+      if (index >= 0) return index + 1;
+    }
+    return Number(record.seq) || 1;
+  }
+
+  function recordVersionTag(record) {
+    return `v${recordVersionNumber(record)}`;
+  }
+
+  function recordDisplayLabel(record) {
+    return `${recordVersionTag(record)} · ${record.title}`;
+  }
+
+  function sourceDisplayLabel(source) {
+    if (source && source.kind === 'record' && source.recordId) {
+      const record = recordById(source.recordId);
+      if (record) return recordDisplayLabel(record);
+    }
+    return (source && source.name) || '参考图';
   }
 
   function renderVersionNav() {
@@ -1205,7 +1231,7 @@
     const sameSingle = previousSources.length === 1 && previousSources[0].kind === 'record' && previousSources[0].recordId === record.id;
     // 「继续修改」是单选修改来源：替换当前参考图列表，而不是不断追加。
     // 需要多张参考图时用「添加图片」主动添加。
-    state.sources = [{ kind: 'record', recordId: record.id, file: record.file, name: `v${record.seq} · ${record.title}` }];
+    state.sources = [{ kind: 'record', recordId: record.id, file: record.file, name: recordDisplayLabel(record) }];
     state.compare = false;
     clearStageError();
     renderSource();
@@ -1214,11 +1240,12 @@
     const input = $('#promptInput');
     input.focus({ preventScroll: true });
     input.setSelectionRange(input.value.length, input.value.length);
+    const versionLabel = recordDisplayLabel(record);
     showToast(sameSingle
-      ? `当前修改来源就是 v${record.seq} · ${record.title}，改好提示词后生成即可。`
+      ? `当前修改来源就是 ${versionLabel}，改好提示词后生成即可。`
       : previousSources.length
-        ? `已把 v${record.seq} · ${record.title} 设为修改来源（参考图一），原有参考图已替换。`
-        : `已把 v${record.seq} · ${record.title} 设为修改来源（参考图一），改好提示词后点「修改并生成」。`);
+        ? `已把 ${versionLabel} 设为修改来源（参考图一），原有参考图已替换。`
+        : `已把 ${versionLabel} 设为修改来源（参考图一），改好提示词后点「修改并生成」。`);
   }
 
   function resetSource(showMessage = true) {
