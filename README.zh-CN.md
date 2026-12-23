@@ -4,7 +4,7 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.2-3b82f6?style=flat-square" alt="release v1.1.2" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.3-3b82f6?style=flat-square" alt="release v1.1.3" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-18%20passed-22c55e?style=flat-square" alt="18 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.1.2**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.1.2-x64.exe`
+- 当前版本：**v1.1.3**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.1.3-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -172,7 +172,7 @@ release/                  打包输出（已 gitignore）
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.1.2
+## 版本亮点 · v1.1.3
 
 - 全新「双模型」模型设置：图片模型 + 可选提示词模型；Base URL、接口格式、API Key、加载模型、手动模型 ID。
 - 多参考图（最多 8 张，可排序/移除）、自定义画面比例、提示词润色与撤销润色。
@@ -180,6 +180,7 @@ release/                  打包输出（已 gitignore）
 - 简体中文 / 繁體中文 / English / 日本語 四语言界面。
 - 本地图库升级为带 `groups` 的分组结构；旧图库记录进入「未分组」，自动保留历史记录。
 - 修复删除与分组后的编号：全库作品序号/标题连续重排为 1…N；界面显示的版本号 `vN` 改为**按组内顺序计算**（未分组作品沿用全库序号）。图库清空后重新从 v1 /「作品 01」开始；「继续修改」的来源标签也跟随当前组内版本。
+- GPT Image 2 系列模型现在支持 1K / 2K / 4K 分辨率选择，并按官方比例尺寸表发送 `size`（例如 16:9 4K = 3840×2160，3:2 4K = 3520×2336）。
 
 ## 已知限制
 

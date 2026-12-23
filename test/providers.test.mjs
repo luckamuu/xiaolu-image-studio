@@ -105,6 +105,11 @@ test('capabilities: infers image families and sensible parameter surfaces', () =
   assert.deepEqual(gpt.capabilities.formats.map(f => f.value), ['png', 'jpeg', 'webp']);
   assert.ok(gpt.capabilities.qualities.some(q => q.value === 'high'));
 
+  const gpt26 = caps.normalizeModel('openai', { id: 'gpt-image-2.6-sunburst' });
+  assert.deepEqual(gpt26.capabilities.resolutions, ['1K', '2K', '4K']);
+  assert.ok(gpt26.capabilities.qualities.some(q => q.value === 'max'));
+  assert.deepEqual(gpt26.capabilities.ratios, ['1:1', '3:2', '2:3', '4:3', '16:9', '9:16']);
+
   const dalle = caps.normalizeModel('openai', { id: 'dall-e-3' });
   assert.equal(dalle.capabilities.supportsEdit, false);
   assert.deepEqual(dalle.capabilities.ratios, ['1:1', '16:9', '9:16']);
@@ -142,6 +147,9 @@ test('capabilities: request params are sanitised against the selected model', ()
   const gpt = caps.normalizeModel('openai', { id: 'gpt-image-1.5' });
   const q = caps.sanitizeParams(gpt, { ratio: '3:2', resolution: '4K', count: 2, quality: 'bogus', format: 'PNG', seed: '7' });
   assert.deepEqual(q, { ratio: '3:2', resolution: null, count: 2, quality: 'auto', format: 'png', seed: null });
+  const gpt26 = caps.normalizeModel('openai', { id: 'gpt-image-2.6-sunburst' });
+  assert.equal(caps.sanitizeParams(gpt26, { ratio: '3:2', resolution: '4K' }).resolution, '4K');
+  assert.equal(caps.sanitizeParams(gpt26, { ratio: '3:2' }).resolution, '2K');
 });
 
 test('capabilities: text models are recognised for prompt roles (DeepSeek, OpenAI-compatible, Gemini)', () => {
@@ -183,6 +191,20 @@ test('OpenAI: text-to-image calls official Images API with mapped size, quality,
   assert.equal(body.model, 'gpt-image-1.5'); assert.equal(body.prompt, '雨夜灯塔，电影感');
   assert.equal(body.size, '1536x1024'); assert.equal(body.quality, 'high'); assert.equal(body.output_format, 'webp');
   assert.equal(body.n, 1); assert.equal(body.response_format, undefined);
+
+  requests.length = 0;
+  await openai.generateImage({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'gpt-image-2.6-sunburst',
+    prompt: '极光之夜', params: { ratio: '16:9', resolution: '4K', quality: 'max', format: 'png', count: 1 }
+  });
+  const hi = JSON.parse(requests.find(r => r.path === '/v1/images/generations').body.toString('utf8'));
+  assert.equal(hi.size, '3840x2160'); assert.equal(hi.quality, 'max'); assert.equal(hi.output_format, 'png');
+  requests.length = 0;
+  await openai.generateImage({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'gpt-image-2.6-sunburst',
+    prompt: '暮色海岸', params: { ratio: '3:2', resolution: '4K', quality: 'high', format: 'png', count: 1 }
+  });
+  assert.equal(JSON.parse(requests[0].body.toString('utf8')).size, '3520x2336');
 });
 
 test('OpenAI: image editing uses multipart /images/edits and passes the reference', async () => {

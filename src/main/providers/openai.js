@@ -5,6 +5,52 @@ const { toFile } = require('openai');
 const { UserError, REFINE_SYSTEM, cleanRefinedText, toSourceList } = require('./common');
 const { normalizeModel, sanitizeParams } = require('../capabilities');
 
+// GPT Image 2 family accepts flexible WIDTHxHEIGHT sizes (multiples of 16,
+// edge <= 3840, long/short <= 3:1, 655,360..8,294,400 pixels). These are the
+// official GPT Image 2.5/2.6 ratio -> resolution mappings.
+const GPT_FLEX_SIZES = {
+  '1K': {
+    '1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536', '4:3': '1024x768', '3:4': '768x1024',
+    '5:4': '1280x1024', '4:5': '1024x1280', '16:9': '1536x864', '9:16': '864x1536',
+    '2:1': '2048x1024', '1:2': '1024x2048', '21:9': '2016x864', '9:21': '864x2016',
+    '3:1': '1536x512', '1:3': '512x1536'
+  },
+  '2K': {
+    '1:1': '2048x2048', '3:2': '2048x1360', '2:3': '1360x2048', '4:3': '2048x1536', '3:4': '1536x2048',
+    '5:4': '2560x2048', '4:5': '2048x2560', '16:9': '2048x1152', '9:16': '1152x2048',
+    '2:1': '2688x1344', '1:2': '1344x2688', '21:9': '2688x1152', '9:21': '1152x2688',
+    '3:1': '3072x1024', '1:3': '1024x3072'
+  },
+  '4K': {
+    '1:1': '2880x2880', '3:2': '3520x2336', '2:3': '2336x3520', '4:3': '3312x2480', '3:4': '2480x3312',
+    '5:4': '3216x2576', '4:5': '2576x3216', '16:9': '3840x2160', '9:16': '2160x3840',
+    '2:1': '3840x1920', '1:2': '1920x3840', '21:9': '3840x1648', '9:21': '1648x3840',
+    '3:1': '3840x1280', '1:3': '1280x3840'
+  }
+};
+const GPT_FLEX_AREA = { '1K': 1572864, '2K': 4194304, '4K': 8294400 };
+
+function supportsFlexibleGptSizes(modelId) {
+  return /(^|\/)gpt-image-(?:2(?:\.[0-9]+)?|3)(?:-|$)/.test(String(modelId || '').toLowerCase());
+}
+
+function flexibleGptSizeFor(ratio, resolution) {
+  const tier = GPT_FLEX_SIZES[resolution] || GPT_FLEX_SIZES['1K'];
+  if (tier[ratio]) return tier[ratio];
+  const match = /^([1-9]\d{0,2}):([1-9]\d{0,2})$/.exec(String(ratio || ''));
+  if (!match) return null;
+  const rw = Number(match[1]);
+  const rh = Number(match[2]);
+  // A custom ratio outside the official 15-ratio table: build a valid size near the tier's pixel budget.
+  const target = GPT_FLEX_AREA[resolution] || GPT_FLEX_AREA['1K'];
+  let w = Math.floor(Math.sqrt(target * rw / rh) / 16) * 16;
+  let h = Math.floor(Math.sqrt(target * rh / rw) / 16) * 16;
+  if (w > 3840) { w = 3840; h = Math.floor((w * rh / rw) / 16) * 16; }
+  if (h > 3840) { h = 3840; w = Math.floor((h * rw / rh) / 16) * 16; }
+  if (w < 16 || h < 16) return null;
+  return `${w}x${h}`;
+}
+
 function normalizeOpenAIBaseUrl(raw) {
   const url = new URL(String(raw || '').trim());
   let path = url.pathname.replace(/\/+$/, '');
@@ -43,19 +89,14 @@ async function listModels(profile, apiKey) {
   return items;
 }
 
-function sizeFor(model, ratio) {
+function sizeFor(model, ratio, resolution = '1K') {
   const family = model.capabilities.family;
   if (family === 'dall-e-3' || family === 'dalle3') {
     return { '1:1': '1024x1024', '16:9': '1792x1024', '9:16': '1024x1792' }[ratio] || null;
   }
   if (family === 'dalle2') return ratio === '1:1' ? '1024x1024' : null;
   if (family === 'gpt-image') {
-    if (/-2\.[56]|-3/.test(model.id.toLowerCase())) {
-      return {
-        '1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536',
-        '16:9': '1536x864', '9:16': '864x1536', '4:3': '1536x1152'
-      }[ratio] || customSizeFor(ratio);
-    }
+    if (supportsFlexibleGptSizes(model.id)) return flexibleGptSizeFor(ratio, resolution);
     return { '1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536' }[ratio] || customSizeFor(ratio);
   }
   // Conservative defaults for a manually added OpenAI-compatible image model.
@@ -117,7 +158,7 @@ async function generateImage({ profile, apiKey, modelId, prompt, params, source,
     prompt,
     n: 1
   };
-  const size = sizeFor(model, p.ratio);
+  const size = sizeFor(model, p.ratio, p.resolution);
   if (size) body.size = size;
   if (p.quality) body.quality = p.quality;
 

@@ -201,15 +201,17 @@ function inferFromId(protocol, id, manual = false, manualEdit = false, role = 'i
     }
     if (knownGpt) {
       const newer = /gpt-image-(?:2\.[56]|3)/.test(s);
+      // GPT Image 2 family accepts flexible WIDTHxHEIGHT sizes (up to 4K); 2.5/2.6 additionally accept xhigh/max quality.
+      const flexibleSizes = /gpt-image-(?:2(?:\.\d+)?|3)(?:-|$)/.test(s);
       const qualityValues = ['auto', 'low', 'medium', 'high'];
       if (newer) qualityValues.push('xhigh', 'max');
-      const ratios = newer ? ALL_RATIOS.slice() : ['1:1', '3:2', '2:3'];
+      const ratios = flexibleSizes ? ALL_RATIOS.slice() : ['1:1', '3:2', '2:3'];
       const recommended = /(^|\/)(gpt-image-1\.5|gpt-image-1|gpt-image-2|gpt-image-2\.[56]|chatgpt-image-latest)(?:$|-)/.test(s);
       return {
         kind: 'image', recommended,
         capabilities: {
           kind: 'image', supportsEdit: true, ratios,
-          resolutions: [], qualities: options(qualityValues, QUALITY_LABEL),
+          resolutions: flexibleSizes ? ['1K', '2K', '4K'] : [], qualities: options(qualityValues, QUALITY_LABEL),
           formats: options(['png', 'jpeg', 'webp'], { png: 'PNG', jpeg: 'JPEG', webp: 'WebP' }),
           seed: false, maxCount: 4, family: 'gpt-image'
         }

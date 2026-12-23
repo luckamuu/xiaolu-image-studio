@@ -11,8 +11,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("爆小鹿 (@爆小鹿)")]
 [assembly: AssemblyProduct("小鹿绘境")]
 [assembly: AssemblyCopyright("Copyright © 2026 爆小鹿 (@爆小鹿)")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.1.3.0")]
+[assembly: AssemblyFileVersion("1.1.3.0")]
 
 namespace XiaoluhuijingUninstaller
 {
