@@ -1,0 +1,383 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const caps = require('../src/main/capabilities.js');
+const openai = require('../src/main/providers/openai.js');
+const gemini = require('../src/main/providers/gemini.js');
+const anthropic = require('../src/main/providers/anthropic.js');
+const { friendlyError } = require('../src/main/providers/common.js');
+
+// A valid 1×1 transparent PNG, enough for SDK and response checks.
+const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const PNG_BUFFER = Buffer.from(PNG_B64, 'base64');
+
+const requests = [];
+const server = http.createServer(async (req, res) => {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const body = Buffer.concat(chunks);
+  const url = new URL(req.url, 'http://127.0.0.1');
+  requests.push({ method: req.method, path: url.pathname, headers: req.headers, body });
+  const send = (status, payload) => {
+    res.writeHead(status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(payload));
+  };
+  const p = url.pathname;
+
+  if (p === '/v1/models' && req.method === 'GET') {
+    if (req.headers['x-api-key']) {
+      return send(200, { data: [
+        { id: 'claude-sonnet-latest', type: 'model', display_name: 'Claude Sonnet', created_at: '2026-01-01T00:00:00Z' },
+        { id: 'claude-haiku-latest', type: 'model', display_name: 'Claude Haiku', created_at: '2026-01-01T00:00:00Z' }
+      ], has_more: false, first_id: 'claude-sonnet-latest', last_id: 'claude-haiku-latest' });
+    }
+    if (req.headers.authorization !== 'Bearer test-openai-key') return send(401, { error: { message: 'Incorrect API key provided', type: 'invalid_request_error' } });
+    return send(200, { object: 'list', data: [
+      { id: 'gpt-image-1.5', object: 'model', created: 1, owned_by: 'test' },
+      { id: 'dall-e-3', object: 'model', created: 1, owned_by: 'test' },
+      { id: 'gpt-4o-mini', object: 'model', created: 1, owned_by: 'test' },
+      { id: 'deepseek-chat', object: 'model', created: 1, owned_by: 'test' }
+    ] });
+  }
+  if (p === '/v1/chat/completions' && req.method === 'POST') {
+    if (req.headers.authorization !== 'Bearer test-openai-key') return send(401, { error: { message: 'Incorrect API key provided' } });
+    const chat = JSON.parse(body.toString('utf8'));
+    const messages = Array.isArray(chat.messages) ? chat.messages : [];
+    const hasImage = messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'));
+    if (hasImage) return send(400, { error: { message: 'image_url is not supported by this model' } });
+    return send(200, {
+      id: 'chatcmpl_test', object: 'chat.completion', created: 1, model: chat.model,
+      choices: [{ index: 0, message: { role: 'assistant', content: '优化后的提示词：雨夜灯塔，电影感构图。' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 10, completion_tokens: 12, total_tokens: 22 }
+    });
+  }
+  if (p === '/v1/images/generations' && req.method === 'POST') {
+    if (req.headers.authorization !== 'Bearer test-openai-key') return send(401, { error: { message: 'Incorrect API key provided' } });
+    return send(200, { created: 1, data: [{ b64_json: PNG_B64 }] });
+  }
+  if (p === '/v1/images/edits' && req.method === 'POST') {
+    if (req.headers.authorization !== 'Bearer test-openai-key') return send(401, { error: { message: 'Incorrect API key provided' } });
+    return send(200, { created: 1, data: [{ b64_json: PNG_B64 }] });
+  }
+  if (p === '/v1beta/models' && req.method === 'GET') {
+    return send(200, { models: [
+      { name: 'models/gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', supportedActions: ['generateContent'] },
+      { name: 'models/gemini-2.5-flash-image', displayName: 'Gemini 2.5 Flash Image', supportedActions: ['generateContent'] },
+      { name: 'models/gemini-3-pro-image', displayName: 'Gemini 3 Pro Image', supportedActions: ['generateContent'] },
+      { name: 'models/imagen-4.0-generate-001', displayName: 'Imagen 4', supportedActions: ['predict'] }
+    ] });
+  }
+  if (p.endsWith(':generateContent') && req.method === 'POST') {
+    const payload = JSON.parse(body.toString('utf8'));
+    if (JSON.stringify(payload.contents || []).includes('画一个雨夜灯塔') && !JSON.stringify(payload.contents || []).includes('inlineData')) {
+      return send(200, { candidates: [{ content: { role: 'model', parts: [
+        { text: '优化后的提示词：雨夜灯塔，电影感构图。' }
+      ] }, finishReason: 'STOP' }] });
+    }
+    return send(200, { candidates: [{ content: { role: 'model', parts: [
+      { text: 'done' },
+      { inlineData: { mimeType: 'image/png', data: PNG_B64 } }
+    ] }, finishReason: 'STOP' }] });
+  }
+  if (p.endsWith(':predict') && req.method === 'POST') {
+    return send(200, { predictions: [{ bytesBase64Encoded: PNG_B64, mimeType: 'image/png' }] });
+  }
+  if (p === '/v1/messages' && req.method === 'POST') {
+    if (req.headers['x-api-key'] !== 'test-ant-key' && req.headers.authorization !== 'Bearer test-ant-key') return send(401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+    return send(200, { id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-sonnet-latest', content: [{ type: 'text', text: '优化后的提示词：雨夜灯塔，电影感构图。' }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 12 } });
+  }
+  return send(404, { error: { message: 'not found: ' + p } });
+});
+
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const port = server.address().port;
+const base = `http://127.0.0.1:${port}`;
+test.after(() => new Promise(resolve => server.close(resolve)));
+
+test('capabilities: infers image families and sensible parameter surfaces', () => {
+  const gpt = caps.normalizeModel('openai', { id: 'gpt-image-1.5' });
+  assert.equal(gpt.kind, 'image'); assert.equal(gpt.recommended, true);
+  assert.equal(gpt.capabilities.supportsEdit, true);
+  assert.deepEqual(gpt.capabilities.ratios, ['1:1', '3:2', '2:3']);
+  assert.deepEqual(gpt.capabilities.formats.map(f => f.value), ['png', 'jpeg', 'webp']);
+  assert.ok(gpt.capabilities.qualities.some(q => q.value === 'high'));
+
+  const dalle = caps.normalizeModel('openai', { id: 'dall-e-3' });
+  assert.equal(dalle.capabilities.supportsEdit, false);
+  assert.deepEqual(dalle.capabilities.ratios, ['1:1', '16:9', '9:16']);
+
+  const gem = caps.normalizeModel('gemini', { id: 'gemini-3-pro-image' });
+  assert.equal(gem.capabilities.supportsEdit, true);
+  assert.deepEqual(gem.capabilities.resolutions, ['1K', '2K', '4K']);
+  assert.equal(gem.capabilities.seed, true);
+
+  const claude = caps.normalizeModel('anthropic', { id: 'claude-sonnet-latest' });
+  assert.equal(claude.kind, 'text'); assert.equal(claude.capabilities.supportsEdit, false);
+  assert.ok(claude.caps.includes('优化提示词'));
+});
+
+test('capabilities: manual relay models respect the 支持改图 override', () => {
+  const yes = caps.normalizeModel('openai', { id: 'my-flux-kontext', source: 'manual', manual: true, manualEdit: true });
+  assert.equal(yes.kind, 'image'); assert.equal(yes.capabilities.supportsEdit, true);
+  assert.equal(yes.source, 'manual'); assert.deepEqual(yes.capabilities.qualities, []);
+  const no = caps.normalizeModel('openai', { id: 'my-flux-kontext', source: 'manual', manual: true, manualEdit: false });
+  assert.equal(no.capabilities.supportsEdit, false);
+  assert.throws(() => caps.normalizeModel('openai', { id: 'bad model id with spaces' }), /模型 ID 格式不正确/);
+});
+
+test('capabilities: request params are sanitised against the selected model', () => {
+  const gem = caps.normalizeModel('gemini', { id: 'gemini-2.5-flash-image' });
+  const p = caps.sanitizeParams(gem, { ratio: '21:9', resolution: '4K', count: 99, quality: 'high', format: 'jpg', seed: '1234' });
+  assert.equal(p.ratio, '21:9'); // custom ratios are allowed
+  assert.equal(caps.sanitizeParams(gem, { ratio: '8:12' }).ratio, '8:12'); // numbers are preserved
+  assert.equal(caps.sanitizeParams(gem, { ratio: '0:1' }).ratio, '1:1'); // invalid falls back
+  assert.equal(p.resolution, '1K');
+  assert.equal(p.count, 4);
+  assert.equal(p.quality, null); assert.equal(p.format, null);
+  assert.equal(p.seed, 1234);
+  assert.equal(caps.sanitizeParams(gem, { seed: '12a34' }).seed, null);
+  const gpt = caps.normalizeModel('openai', { id: 'gpt-image-1.5' });
+  const q = caps.sanitizeParams(gpt, { ratio: '3:2', resolution: '4K', count: 2, quality: 'bogus', format: 'PNG', seed: '7' });
+  assert.deepEqual(q, { ratio: '3:2', resolution: null, count: 2, quality: 'auto', format: 'png', seed: null });
+});
+
+test('capabilities: text models are recognised for prompt roles (DeepSeek, OpenAI-compatible, Gemini)', () => {
+  assert.equal(caps.normalizeModel('openai', { id: 'deepseek-chat' }).kind, 'text');
+  assert.equal(caps.normalizeModel('openai', { id: 'deepseek-reasoner' }).kind, 'text');
+  assert.equal(caps.normalizeModel('openai', { id: 'gpt-4o-mini' }).kind, 'text');
+  assert.equal(caps.normalizeModel('openai', { id: 'text-embedding-3-small' }).kind, 'other');
+  assert.equal(caps.normalizeModel('gemini', { id: 'gemini-3.8-flash' }).kind, 'text');
+  assert.equal(caps.normalizeModel('gemini', { id: 'gemini-3-pro-image' }).kind, 'image');
+  const manual = caps.normalizeModel('openai', { id: 'my-prompt-model', source: 'manual', manual: true }, { role: 'prompt' });
+  assert.equal(manual.kind, 'text');
+  const kept = caps.sanitizeModels('openai', [
+    { id: 'gpt-image-1.5' }, { id: 'deepseek-chat', name: 'DeepSeek Chat' }, { id: 'dall-e-3' }
+  ], 'prompt');
+  assert.deepEqual(kept.map(model => model.id), ['deepseek-chat']);
+});
+
+test('OpenAI: list models filters to image-capable models and honours auth', async () => {
+  requests.length = 0;
+  const raw = await openai.listModels({ baseUrl: base + '/v1' }, 'test-openai-key');
+  const models = caps.normalizeLoadedModels('openai', raw);
+  assert.deepEqual(models.map(m => m.id).sort(), ['dall-e-3', 'gpt-image-1.5']);
+  const promptModels = caps.normalizeLoadedModels('openai', raw, 'prompt');
+  assert.deepEqual(promptModels.map(m => m.id).sort(), ['deepseek-chat', 'gpt-4o-mini']);
+  await assert.rejects(() => openai.listModels({ baseUrl: base + '/v1' }, 'wrong-key'), err => err.status === 401);
+  assert.equal(requests[0].headers.authorization, 'Bearer test-openai-key');
+});
+
+test('OpenAI: text-to-image calls official Images API with mapped size, quality, format', async () => {
+  requests.length = 0;
+  const result = await openai.generateImage({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'gpt-image-1.5',
+    prompt: '雨夜灯塔，电影感', params: { ratio: '3:2', count: 1, quality: 'high', format: 'webp', resolution: '4K' }, source: null
+  });
+  assert.equal(result.buffer.toString('base64'), PNG_B64);
+  const request = requests.find(r => r.path === '/v1/images/generations');
+  assert.ok(request); assert.equal(request.method, 'POST');
+  const body = JSON.parse(request.body.toString('utf8'));
+  assert.equal(body.model, 'gpt-image-1.5'); assert.equal(body.prompt, '雨夜灯塔，电影感');
+  assert.equal(body.size, '1536x1024'); assert.equal(body.quality, 'high'); assert.equal(body.output_format, 'webp');
+  assert.equal(body.n, 1); assert.equal(body.response_format, undefined);
+});
+
+test('OpenAI: image editing uses multipart /images/edits and passes the reference', async () => {
+  requests.length = 0;
+  const result = await openai.generateImage({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'gpt-image-1.5',
+    prompt: '把背景换成初雪', params: { ratio: '1:1', quality: 'auto', format: 'png', count: 1 },
+    source: { buffer: PNG_BUFFER, mime: 'image/png', name: 'reference.png' }
+  });
+  assert.equal(result.buffer.toString('base64'), PNG_B64);
+  const request = requests.find(r => r.path === '/v1/images/edits');
+  assert.ok(request);
+  assert.match(request.headers['content-type'], /^multipart\/form-data; boundary=/);
+  const multipart = request.body.toString('utf8');
+  assert.ok(multipart.includes('把背景换成初雪'));
+  assert.ok(multipart.includes('gpt-image-1.5'));
+  assert.ok(multipart.includes('name="image"'));
+  assert.ok(multipart.includes('filename="reference.png"'));
+});
+
+test('OpenAI: image editing accepts multiple reference images in order', async () => {
+  requests.length = 0;
+  await openai.generateImage({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'gpt-image-1.5',
+    prompt: '参考图二修改图一', params: { ratio: '4:5', count: 1 },
+    sources: [
+      { buffer: PNG_BUFFER, mime: 'image/png', name: 'first.png' },
+      { buffer: PNG_BUFFER, mime: 'image/png', name: 'second.png' }
+    ]
+  });
+  const request = requests.find(r => r.path === '/v1/images/edits');
+  assert.ok(request);
+  const multipart = request.body.toString('utf8');
+  const imageFields = multipart.match(/name="image[^\"]*"/g) || [];
+  assert.ok(imageFields.length >= 2, 'expected two image form fields, got ' + JSON.stringify(imageFields));
+  assert.ok(multipart.includes('filename="first.png"'));
+  assert.ok(multipart.includes('filename="second.png"'));
+  assert.ok(multipart.includes('参考图共 2 张'));
+  assert.ok(multipart.includes('参考图二修改图一'));
+  // custom ratio 4:5 → 16px-aligned 1232x1536 size for OpenAI-compatible models
+  const sizeField = multipart.match(/name="size"\r?\n\r?\n([^\r\n]+)/);
+  assert.ok(sizeField && sizeField[1] === '1232x1536', 'custom size should be sent, got ' + JSON.stringify(sizeField));
+});
+
+test('OpenAI: DALL·E 3 uses b64 response format and does not allow edits', async () => {
+  requests.length = 0;
+  await openai.generateImage({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'dall-e-3',
+    prompt: '一只海鸟', params: { ratio: '16:9', quality: 'hd', count: 1 }, source: null
+  });
+  const body = JSON.parse(requests[0].body.toString('utf8'));
+  assert.equal(body.size, '1792x1024'); assert.equal(body.quality, 'hd'); assert.equal(body.response_format, 'b64_json');
+  await assert.rejects(() => openai.generateImage({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'dall-e-3', prompt: 'edit', params: {},
+    source: { buffer: PNG_BUFFER, mime: 'image/png', name: 'reference.png' }
+  }), /仅支持文生图/);
+});
+
+test('OpenAI-compatible: refines prompts via chat completions and falls back to text-only for non-vision models', async () => {
+  requests.length = 0;
+  const result = await openai.refinePrompt({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'deepseek-chat',
+    prompt: '画一个雨夜灯塔', source: { buffer: PNG_BUFFER, mime: 'image/png', name: 'reference.png' }
+  });
+  assert.match(result.text, /优化后的提示词/);
+  const chats = requests.filter(r => r.path === '/v1/chat/completions');
+  assert.ok(chats.length >= 2);
+  const first = JSON.parse(chats[0].body.toString('utf8'));
+  assert.equal(first.model, 'deepseek-chat');
+  assert.equal(first.messages[0].role, 'system');
+  assert.match(first.messages[0].content, /保留原意/);
+  assert.match(first.messages[0].content, /不要自行添加/);
+  assert.ok(Array.isArray(first.messages[1].content));
+  const final = JSON.parse(chats[chats.length - 1].body.toString('utf8'));
+  assert.equal(typeof final.messages[1].content, 'string');
+  assert.equal(final.messages[1].content, '画一个雨夜灯塔');
+});
+
+test('Gemini: list models returns known image models with friendly display names', async () => {
+  requests.length = 0;
+  const raw = await gemini.listModels({ baseUrl: base }, 'test-gemini-key');
+  const models = caps.normalizeLoadedModels('gemini', raw);
+  assert.deepEqual(models.map(m => m.id).sort(), ['gemini-2.5-flash-image', 'gemini-3-pro-image']);
+  assert.equal(models.find(m => m.id === 'gemini-3-pro-image').recommended, true);
+  const promptModels = caps.normalizeLoadedModels('gemini', raw, 'prompt');
+  assert.deepEqual(promptModels.map(m => m.id), ['gemini-3.8-flash']);
+  assert.equal(requests[0].path, '/v1beta/models');
+});
+
+test('Gemini: generateContent sends prompt, aspect ratio, resolution and extracts inline image', async () => {
+  requests.length = 0;
+  const result = await gemini.generateImage({
+    profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-3-pro-image',
+    prompt: '月光下的海岸灯塔', params: { ratio: '16:9', resolution: '2K', count: 1 }, source: null
+  });
+  assert.equal(result.buffer.toString('base64'), PNG_B64);
+  assert.match(result.mimeHint, /^image\/png/);
+  const request = requests.find(r => r.path.includes('gemini-3-pro-image:generateContent'));
+  assert.ok(request);
+  const body = JSON.parse(request.body.toString('utf8'));
+  assert.deepEqual(body.generationConfig.responseModalities, ['TEXT', 'IMAGE']);
+  assert.equal(body.generationConfig.imageConfig.aspectRatio, '16:9');
+  assert.equal(body.generationConfig.imageConfig.imageSize, '2K');
+  assert.ok(body.contents[0].parts.some(part => part.text === '月光下的海岸灯塔'));
+});
+
+test('Gemini: image edit sends the reference as inlineData ahead of the prompt', async () => {
+  requests.length = 0;
+  await gemini.generateImage({
+    profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-3-pro-image',
+    prompt: '把天空改成晚霞', params: { ratio: '3:2', resolution: '1K', count: 1 },
+    source: { buffer: PNG_BUFFER, mime: 'image/png', name: 'reference.png' }
+  });
+  const request = requests.find(r => r.path.includes(':generateContent'));
+  const body = JSON.parse(request.body.toString('utf8'));
+  const parts = body.contents[0].parts;
+  assert.ok(parts[0].inlineData || parts[0].inline_data, 'reference inline image should be present');
+  assert.equal(parts[parts.length - 1].text, '把天空改成晚霞');
+});
+
+test('Gemini: multiple reference images are sent in order and labelled for the model', async () => {
+  requests.length = 0;
+  await gemini.generateImage({
+    profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-3-pro-image',
+    prompt: '参考图二修改图一', params: { ratio: '4:5', resolution: '2K', count: 1 },
+    sources: [
+      { buffer: PNG_BUFFER, mime: 'image/png', name: 'first.png' },
+      { buffer: PNG_BUFFER, mime: 'image/png', name: 'second.png' }
+    ]
+  });
+  const request = requests.find(r => r.path.includes(':generateContent'));
+  const body = JSON.parse(request.body.toString('utf8'));
+  const parts = body.contents[0].parts;
+  const imageParts = parts.filter(part => part.inlineData || part.inline_data);
+  assert.equal(imageParts.length, 2);
+  assert.equal(body.generationConfig.imageConfig.aspectRatio, '4:5');
+  assert.ok(parts[parts.length - 1].text.includes('参考图共 2 张'));
+  assert.ok(parts[parts.length - 1].text.includes('参考图二修改图一'));
+});
+
+test('Gemini: accepts a base URL already ending in /v1beta without doubling the version', async () => {
+  requests.length = 0;
+  await gemini.listModels({ baseUrl: base + '/v1beta' }, 'test-gemini-key');
+  assert.equal(requests[0].path, '/v1beta/models');
+});
+
+test('Gemini: refines prompts with a text model via generateContent', async () => {
+  requests.length = 0;
+  const result = await gemini.refinePrompt({
+    profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-3.8-flash',
+    prompt: '画一个雨夜灯塔', source: null
+  });
+  assert.match(result.text, /优化后的提示词/);
+  const request = requests.find(r => r.path.includes('gemini-3.8-flash:generateContent'));
+  assert.ok(request);
+  const body = JSON.parse(request.body.toString('utf8'));
+  assert.ok(JSON.stringify(body).includes('只输出最终提示词'));
+});
+
+test('Anthropic: lists models and refines a prompt with text blocks', async () => {
+  requests.length = 0;
+  const raw = await anthropic.listModels({ baseUrl: base }, 'test-ant-key');
+  assert.deepEqual(raw.map(m => m.id).sort(), ['claude-haiku-latest', 'claude-sonnet-latest']);
+  assert.equal(requests[0].headers['x-api-key'], 'test-ant-key');
+
+  requests.length = 0;
+  const result = await anthropic.refinePrompt({
+    profile: { baseUrl: base }, apiKey: 'test-ant-key', modelId: 'claude-sonnet-latest',
+    prompt: '画一个雨夜灯塔', source: { buffer: PNG_BUFFER, mime: 'image/png', name: 'reference.png' }
+  });
+  assert.match(result.text, /优化后的提示词/);
+  const request = requests.find(r => r.path === '/v1/messages');
+  assert.ok(request);
+  const body = JSON.parse(request.body.toString('utf8'));
+  assert.equal(body.model, 'claude-sonnet-latest');
+  assert.ok(Array.isArray(body.messages[0].content));
+  assert.equal(body.messages[0].content[0].type, 'image');
+  assert.equal(body.messages[0].content[0].source.type, 'base64');
+  assert.equal(body.messages[0].content[1].text, '画一个雨夜灯塔');
+  assert.match(body.system, /只输出最终提示词/);
+  assert.match(body.system, /保留原意/);
+});
+
+test('friendlyError: safe, useful Chinese messages and never leaks API keys', () => {
+  const err = new Error('401 Incorrect API key provided: sk-super-secret-key-123');
+  err.status = 401;
+  const message = friendlyError(err, 'openai', 'generate', 'sk-super-secret-key-123');
+  assert.match(message, /鉴权失败/);
+  assert.ok(!message.includes('super-secret'));
+
+  const quota = new Error('You exceeded your current quota'); quota.status = 429;
+  assert.match(friendlyError(quota, 'gemini', 'generate', 'abc'), /429/);
+
+  const bad = new Error('invalid model'); bad.status = 400;
+  assert.match(friendlyError(bad, 'openai', 'generate', 'abc'), /请求被接口拒绝/);
+
+  assert.equal(friendlyError({ isUserError: true, message: '自定义提示' }, 'openai', 'generate'), '自定义提示');
+});

@@ -1,0 +1,14 @@
+node_modules/
+.pnpm-store/
+.electron-cache/
+.npm-cache/
+release/
+*.log
+.qa-*/
+.qa-*
+install.log
+pnpm-debug.log*
+
+# Internal working notes and design explorations (not part of the public source).
+项目上下文.md
+mockups/

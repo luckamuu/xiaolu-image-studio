@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: hj-media:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>小鹿绘境 — AI 图像工作台</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="app-extras.css">
+<link rel="stylesheet" href="model-settings.css">
+<link rel="stylesheet" href="gallery.css">
+<link rel="stylesheet" href="i18n.css">
+</head>
+<body>
+<!-- Shared icon sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M11.3 2.2c.65 5.9 3.8 8.95 9.9 10-6.1 1.05-9.25 4.15-9.9 10.05C10.65 16.35 7.5 13.25 1.4 12.2c6.1-1.05 9.25-4.1 9.9-10Z"/><path fill="currentColor" opacity=".62" d="M19.15 2.1c.17 1.55.98 2.34 2.55 2.6-1.57.28-2.38 1.06-2.55 2.6-.17-1.54-.98-2.32-2.55-2.6 1.57-.26 2.38-1.05 2.55-2.6ZM5 16.2c.12 1.05.68 1.6 1.76 1.78-1.08.2-1.64.73-1.76 1.77-.12-1.04-.68-1.57-1.76-1.77C4.32 17.8 4.88 17.25 5 16.2Z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="15" cy="6" r="2" fill="#fff" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="12" r="2" fill="#fff" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="18" r="2" fill="#fff" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 4v16M7.5 9v6m9-6v6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L7.8 8.2M12 4l4.2 4.2M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 8h13m0 0-3.5-3.5M17 8l-3.5 3.5M20 16H7m0 0 3.5 3.5M7 16l3.5-3.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20.5 12a8.5 8.5 0 0 1-14.7 5.8M3.5 12a8.5 8.5 0 0 1 14.7-5.8M3.5 4.5v5h5M20.5 19.5v-5h-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 6.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 11v5.5M12 7.6v.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 12h14"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.2" cy="9.2" r="1.5" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m4 17 5-5 3.5 3.5 2.3-2.3L20 18"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 12h17M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M9.6 9.2a2.5 2.5 0 1 1 3.7 2.2c-.8.5-1.3 1-1.3 1.9M12 16.8v.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4.5 6v5.4c0 4.5 3 7.7 7.5 9.6 4.5-1.9 7.5-5.1 7.5-9.6V6L12 3Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m8.8 12 2.2 2.2 4.3-4.5"/></symbol>
+  <symbol id="i-gemini" viewBox="0 0 24 24"><defs><linearGradient id="geminiFill" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#54a7ff"/><stop offset=".5" stop-color="#687cff"/><stop offset="1" stop-color="#a16bf3"/></linearGradient></defs><path fill="url(#geminiFill)" d="M12 1.5c.75 6.7 4.25 10.1 10.9 10.9-6.65.85-10.15 4.25-10.9 10.9C11.25 16.65 7.75 13.25 1.1 12.4 7.75 11.6 11.25 8.2 12 1.5Z"/><path fill="#ff9b66" d="M19.1 16.4c.2 1.75 1.1 2.65 2.9 2.95-1.8.3-2.7 1.2-2.9 2.95-.2-1.75-1.1-2.65-2.9-2.95 1.8-.3 2.7-1.2 2.9-2.95Z"/></symbol>
+  <symbol id="i-openai" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.65"><rect x="6.7" y="2.5" width="10.6" height="19" rx="5.3"/><rect x="6.7" y="2.5" width="10.6" height="19" rx="5.3" transform="rotate(60 12 12)"/><rect x="6.7" y="2.5" width="10.6" height="19" rx="5.3" transform="rotate(120 12 12)"/></g></symbol>
+</svg>
+
+<div class="app" id="app">
+  <!-- ============ Left rail ============ -->
+  <aside class="sidebar" aria-label="创作设置">
+    <div class="brand-bar">
+      <div class="brand" aria-label="小鹿绘境 Image Studio">
+        <img class="brand-mark" src="assets/icon.png" alt="" draggable="false">
+        <span class="brand-copy">
+          <span class="brand-cn">小鹿绘境</span>
+          <span class="brand-en">IMAGE STUDIO</span>
+        </span>
+      </div>
+      <button class="api-btn" id="openApiBtn" type="button" aria-haspopup="dialog" aria-controls="apiModal" title="配置图片模型与提示词模型">
+        <span class="api-btn-icon"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></span>
+        <span class="api-btn-copy">
+          <span class="api-btn-title">模型设置</span>
+          <span class="api-btn-sub"><span class="status-dot is-muted" id="apiStatusDot"></span><span id="apiStatusText">未配置模型</span></span>
+        </span>
+        <span class="api-btn-chevron"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span>
+      </button>
+    </div>
+
+    <div class="side-body" id="sideBody">
+      <section class="form-section first" aria-labelledby="modelLabel">
+        <div class="section-label-row">
+          <label class="field-label" id="modelLabel" for="modelSelect">模型</label>
+          <span class="section-aux" id="providerText">选择一个图片模型</span>
+        </div>
+        <div class="model-card is-empty" id="modelCard">
+          <span class="provider-mark gemini" id="providerMark"><svg class="icon" aria-hidden="true"><use href="#i-gemini"/></svg></span>
+          <span class="model-copy">
+            <span class="model-name" id="modelName">尚未加载模型</span>
+            <span class="model-caps" id="modelCaps"><span>先在「模型设置」中配置并加载模型</span></span>
+          </span>
+          <span class="model-chevron"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span>
+          <select class="model-native" id="modelSelect" aria-label="选择当前模型"></select>
+        </div>
+      </section>
+
+      <section class="form-section" aria-labelledby="promptLabel">
+        <div class="section-label-row">
+          <label class="field-label" id="promptLabel" for="promptInput">提示词</label>
+          <span class="enhance-actions">
+            <button class="undo-enhance-btn" id="undoEnhanceBtn" type="button" title="恢复润色前的提示词" hidden>撤销润色</button>
+            <button class="enhance-btn" id="enhanceBtn" type="button" title="用提示词模型润色">
+              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>润色
+            </button>
+          </span>
+        </div>
+        <div class="prompt-box" id="promptBox">
+          <textarea id="promptInput" maxlength="1000" spellcheck="false" placeholder="描述你想生成的画面：主体、场景、光线和风格…" aria-describedby="promptCount"></textarea>
+          <div class="prompt-foot">
+            <span class="prompt-hint"><span>描述画面、光线与风格</span></span>
+            <span class="prompt-count" id="promptCount">0 / 1000</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section" aria-labelledby="sourceLabel">
+        <div class="section-label-row">
+          <span class="field-label" id="sourceLabel">参考图<span class="source-count" id="sourceCount"></span></span>
+          <span class="section-aux">
+            <button id="addSourceBtn" type="button" hidden>+ 添加</button>
+            <button id="resetSourceBtn" type="button" hidden>清空</button>
+          </span>
+        </div>
+        <div class="source-list" id="sourceList" hidden></div>
+        <div class="source-card is-empty" id="sourceCard">
+          <div class="source-thumb is-empty" id="sourceThumb"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></div>
+          <div class="source-copy">
+            <div class="source-name" id="sourceName">不选择参考图</div>
+            <div class="source-tag" id="sourceTag">可选 · 支持多张</div>
+          </div>
+          <button class="source-change" id="changeSourceBtn" type="button" title="从本地选择一张或多张参考图">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span id="changeSourceText">添加图片</span>
+          </button>
+        </div>
+        <div class="source-note" id="sourceNote">
+          <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+          <span id="sourceNoteText">可添加多张参考图；提示词里可写「参考图一」「参考图二」，按列表顺序对应。</span>
+        </div>
+      </section>
+
+      <section class="form-section" aria-labelledby="paramsLabel">
+        <div class="section-label-row">
+          <span class="field-label" id="paramsLabel">画面参数</span>
+          <span class="params-summary" id="paramsSummary">3:2 · 2K · 1 张</span>
+        </div>
+        <div class="ratio-row" id="ratioRow" role="group" aria-label="画面比例">
+          <button class="ratio-btn" type="button" data-ratio="1:1" aria-pressed="false"><span class="ratio-icon"></span>1:1</button>
+          <button class="ratio-btn active" type="button" data-ratio="3:2" aria-pressed="true"><span class="ratio-icon"></span>3:2</button>
+          <button class="ratio-btn" type="button" data-ratio="2:3" aria-pressed="false"><span class="ratio-icon"></span>2:3</button>
+          <button class="ratio-btn" type="button" data-ratio="4:3" aria-pressed="false"><span class="ratio-icon"></span>4:3</button>
+          <button class="ratio-btn" type="button" data-ratio="16:9" aria-pressed="false"><span class="ratio-icon"></span>16:9</button>
+          <button class="ratio-btn" type="button" data-ratio="9:16" aria-pressed="false"><span class="ratio-icon"></span>9:16</button>
+          <button class="ratio-btn ratio-custom-btn" id="ratioCustomBtn" type="button" aria-pressed="false">自定义</button>
+        </div>
+        <div class="custom-ratio-row" id="customRatioRow" hidden>
+          <label for="customRatioW">宽 : 高</label>
+          <input id="customRatioW" type="number" inputmode="numeric" min="1" max="999" step="1" value="4" aria-label="自定义比例宽度">
+          <span class="ratio-colon">:</span>
+          <input id="customRatioH" type="number" inputmode="numeric" min="1" max="999" step="1" value="5" aria-label="自定义比例高度">
+          <span class="custom-ratio-note">数字 1–999 · 按宽:高</span>
+        </div>
+        <div class="param-row">
+          <div class="param-col resolution" id="resolutionCol">
+            <span class="field-label">分辨率</span>
+            <div class="segmented" id="resolutionSeg" role="group" aria-label="分辨率">
+              <button type="button" data-resolution="1K" aria-pressed="false">1K</button>
+              <button class="active" type="button" data-resolution="2K" aria-pressed="true">2K</button>
+              <button type="button" data-resolution="4K" aria-pressed="false">4K</button>
+            </div>
+          </div>
+          <div class="param-col">
+            <span class="field-label">生成数量</span>
+            <div class="stepper" role="group" aria-label="生成数量">
+              <button type="button" id="countMinus" aria-label="减少数量"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+              <span class="stepper-val" id="countVal" aria-live="polite">1</span>
+              <button type="button" id="countPlus" aria-label="增加数量"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <button class="advanced-toggle" id="advancedToggle" type="button" aria-expanded="false" aria-controls="advancedPanel">
+          <span>更多参数</span>
+          <span class="advanced-toggle-copy"><span id="advancedSummary">随机种子</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span>
+        </button>
+        <div class="advanced-panel" id="advancedPanel" hidden>
+          <div class="advanced-fields" id="advancedFields" style="display:contents"></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="side-footer">
+      <button class="generate-btn" id="generateBtn" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>
+        <span id="generateLabel">生成图片</span>
+        <span class="kbd" id="generateKbd">Ctrl ↵</span>
+      </button>
+      <div class="footer-meta">
+        <span class="footer-private"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span id="footerPrivate">仅发送至所选模型</span></span>
+        <span class="footer-count" id="footerCount">预计输出 1 张</span>
+        <span class="footer-author" title="小鹿绘境作者">by <strong>@爆小鹿</strong></span>
+      </div>
+    </footer>
+  </aside>
+
+  <!-- ============ Right workspace ============ -->
+  <main class="workspace" id="workspace" aria-label="结果工作区">
+    <header class="workspace-top">
+      <div class="crumbs">
+        <nav class="view-tabs" role="tablist" aria-label="页面切换">
+          <button class="view-tab is-active" id="viewTabCreate" type="button" role="tab" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>创作</button>
+          <button class="view-tab" id="viewTabGallery" type="button" role="tab" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>图库<span class="view-tab-count" id="galleryTabCount">0</span></button>
+        </nav>
+        <span class="crumb-sep" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span>
+        <span class="crumb-current" id="viewSubtitle">自由创作</span>
+        <span class="proto-badge" title="应用作者">by @爆小鹿</span>
+      </div>
+      <div class="workspace-top-right">
+        <label class="lang-picker" title="界面语言">
+          <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>
+          <select id="languageSelect" aria-label="界面语言" autocomplete="off"></select>
+        </label>
+        <span class="saved-chip"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>已自动保存到本地</span>
+        <button class="help-btn" id="helpBtn" type="button" aria-label="关于小鹿绘境" title="关于小鹿绘境"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
+      </div>
+    </header>
+
+    <section class="stage-card" id="stageCard" aria-label="当前结果">
+      <div class="stage-bar">
+        <div class="stage-left">
+          <div class="result-chip" id="resultChip"><span class="chip-dot"></span><span id="resultChipText">准备开始</span><strong id="resultChipStrong">等待第一张作品</strong></div>
+          <div class="version-nav" id="versionNav" hidden>
+            <button class="version-nav-btn" id="versionPrevBtn" type="button" aria-label="上一张同组作品" title="上一张同组作品">‹</button>
+            <span class="version-nav-pos" id="versionPos">1 / 1</span>
+            <button class="version-nav-btn" id="versionNextBtn" type="button" aria-label="下一张同组作品" title="下一张同组作品">›</button>
+          </div>
+        </div>
+        <div class="stage-actions">
+          <button class="action-btn" id="compareBtn" type="button" aria-pressed="false" title="查看这张结果使用的参考图"><svg class="icon" aria-hidden="true"><use href="#i-compare"/></svg>对比原图</button>
+          <button class="action-btn" id="downloadBtn" type="button" title="导出当前结果"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button>
+          <span class="action-divider" aria-hidden="true"></span>
+          <button class="action-edit" id="continueBtn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>继续修改
+          </button>
+        </div>
+      </div>
+
+      <div class="art-stage" id="artStage">
+        <div class="art-viewport">
+          <div class="art-frame" id="artFrame" role="img" aria-label="当前结果预览"></div>
+        </div>
+        <div class="empty-layer" id="emptyLayer">
+          <div class="empty-copy">
+            <span class="empty-kicker"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>示例灵感 · 不是生成结果</span>
+            <h2 class="empty-title">从一句话，或一张图开始。</h2>
+            <p class="empty-desc">配置模型，写下画面；或选择一张图，让 AI 在它的基础上继续修改。</p>
+            <div class="empty-actions">
+              <button class="empty-btn-primary" id="emptyApiBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>配置模型</button>
+              <button class="empty-btn-ghost" id="emptyPickBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>选择参考图</button>
+            </div>
+          </div>
+        </div>
+        <div class="stage-error" id="stageError" role="alert" hidden>
+          <span class="stage-error-icon" aria-hidden="true">!</span>
+          <div class="stage-error-copy"><strong id="stageErrorTitle">这次没有生成成功</strong><p id="stageErrorText"></p></div>
+          <button class="stage-error-close" id="stageErrorClose" type="button">关闭</button>
+        </div>
+        <div class="loading-overlay" role="status" aria-live="polite">
+          <div class="loader-card">
+            <div class="loader-orb" aria-hidden="true"></div>
+            <p class="loader-title" id="loaderTitle">正在生成图片…</p>
+            <p class="loader-sub" id="loaderSub">请保持窗口打开</p>
+            <div class="loader-progress">
+              <div class="loader-progress-head"><span>预计进度</span><strong class="loader-progress-value" id="loaderPercent">0%</strong></div>
+              <div class="loader-bar" id="loaderBar" role="progressbar" aria-label="预计生成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loader-fill" id="loaderFill"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-caption">
+        <div class="stage-copy">
+          <h2 class="stage-title" id="stageTitle">等待你的第一张作品</h2>
+          <p class="stage-desc" id="stageDesc" data-no-i18n>示例画面仅作展示，不会加入本地图库。</p>
+        </div>
+        <div class="stage-meta" id="stageMeta"></div>
+      </div>
+    </section>
+
+    <section class="gallery-view" id="galleryView" aria-label="作品图库" hidden>
+      <aside class="gallery-side" aria-label="作品分组">
+        <div class="gallery-side-head">
+          <div>
+            <h2>图库</h2>
+            <p id="galleryTotalText">0 张作品 · 本地保存</p>
+          </div>
+          <button class="gallery-new-group" id="galleryNewGroupBtn" type="button" title="新建分组"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新分组</button>
+        </div>
+        <div class="gallery-side-label">浏览</div>
+        <div class="gallery-nav" id="galleryGroupList"></div>
+        <div class="gallery-side-note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>把作品卡片拖到左侧分组即可归类</span></div>
+      </aside>
+      <div class="gallery-main">
+        <div class="gallery-toolbar">
+          <label class="gallery-search" for="gallerySearchInput">
+            <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>
+            <input id="gallerySearchInput" type="search" placeholder="搜索提示词、模型、标题…" autocomplete="off" spellcheck="false">
+          </label>
+          <span class="gallery-toolbar-spacer"></span>
+          <span class="gallery-selected-count" id="gallerySelectedCount">已选 0 张</span>
+          <button class="gallery-tool-btn" id="gallerySelectAllBtn" type="button">全选</button>
+          <button class="gallery-tool-btn" id="galleryMoveBtn" type="button" disabled>移动到…</button>
+          <button class="gallery-tool-btn is-danger" id="galleryDeleteSelectedBtn" type="button" disabled>删除</button>
+        </div>
+        <div class="gallery-head-row">
+          <div>
+            <h3 id="galleryHeading">全部作品</h3>
+            <p id="gallerySubheading">按最近生成排序</p>
+          </div>
+          <span class="gallery-count-pill" id="galleryCountPill">0 张</span>
+        </div>
+        <div class="gallery-grid" id="galleryGrid" aria-live="polite"></div>
+        <div class="gallery-empty" id="galleryEmpty" hidden>
+          <div class="gallery-empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></div>
+          <p id="galleryEmptyText">还没有作品</p>
+          <button class="btn btn-primary" id="galleryEmptyBackBtn" type="button">去创作</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span id="toastText"></span></div>
+  </main>
+</div>
+
+<!-- ============ Model settings modal (two roles: image + prompt) ============ -->
+<div class="modal-layer" id="apiModal" aria-hidden="true">
+  <div class="modal-backdrop" data-modal-close></div>
+  <section class="api-modal ms-modal" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle" aria-describedby="apiModalDesc" tabindex="-1">
+    <header class="ms-head">
+      <div>
+        <h2 id="apiModalTitle">模型设置</h2>
+        <p id="apiModalDesc">只配两个模型：一个出图，一个润色提示词。API Key 由 Windows 系统加密保存在本机。</p>
+      </div>
+      <button class="modal-close" id="closeApiBtn" type="button" aria-label="关闭模型设置"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+
+    <div class="ms-roles">
+      <!-- 图片模型 -->
+      <article class="ms-role ms-role-image" id="imageCard" data-role="image" aria-labelledby="imageRoleTitle">
+        <header class="ms-role-head">
+          <span class="ms-role-icon" aria-hidden="true"><svg class="icon"><use href="#i-image"/></svg></span>
+          <div class="ms-role-title">
+            <h3 id="imageRoleTitle">图片模型</h3>
+            <p>用来生成图片、继续修改</p>
+          </div>
+          <span class="ms-badge ms-badge-required">必填</span>
+        </header>
+        <div class="ms-role-body" id="imageBody">
+          <div class="ms-field">
+            <label class="ms-label" for="imageBaseUrlInput">请求地址 Base URL</label>
+            <div class="ms-url-shell">
+              <input id="imageBaseUrlInput" type="text" spellcheck="false" autocomplete="off" placeholder="https://…">
+            </div>
+          </div>
+          <div class="ms-field">
+            <label class="ms-label" for="imageProtocolSelect">接口格式</label>
+            <div class="ms-select-shell">
+              <select id="imageProtocolSelect" class="ms-select"></select>
+              <svg class="ms-select-chevron icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="ms-selected-hint" id="imageProtocolHint">决定请求接口的协议格式；切换后会清空已加载的模型。</div>
+          </div>
+          <div class="ms-field">
+            <label class="ms-label" for="imageApiKeyInput">API Key</label>
+            <div class="ms-key-shell">
+              <input id="imageApiKeyInput" type="password" spellcheck="false" autocomplete="off" placeholder="粘贴 API Key" aria-describedby="imageKeyHint">
+              <button class="ms-eye-btn" id="imageToggleKeyBtn" type="button" aria-label="显示或隐藏图片模型 API Key" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span id="imageToggleKeyText">显示</span></button>
+            </div>
+            <div class="ms-key-hint" id="imageKeyHint">密钥经 Windows 系统加密保存，页面不会回显已保存的 Key。</div>
+          </div>
+          <div class="ms-field">
+            <div class="ms-label-row">
+              <label class="ms-label" for="imageModelSelect">模型</label>
+              <button class="ms-link-btn" id="imageLoadBtn" type="button" title="测试连接并加载可选模型"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span id="imageLoadText">加载模型</span></button>
+            </div>
+            <div class="ms-select-shell">
+              <select id="imageModelSelect" class="ms-select" aria-label="选择图片模型"></select>
+              <svg class="ms-select-chevron icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="ms-selected-hint" id="imageModelHint"></div>
+          </div>
+          <div class="ms-status" id="imageStatus" role="status"><span class="ms-status-dot"></span><span id="imageStatusText">未填写 API Key</span></div>
+          <button class="ms-advanced-toggle" id="imageAdvancedToggle" type="button" aria-expanded="false" aria-controls="imageAdvancedPanel">
+            <span class="ms-advanced-left"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>高级设置</span>
+            <span class="ms-advanced-right"><span id="imageAdvancedSummary">手动填写模型 ID · 支持改图</span><svg class="icon ms-advanced-caret" aria-hidden="true"><use href="#i-chevron-right"/></svg></span>
+          </button>
+          <div class="ms-advanced-panel" id="imageAdvancedPanel" hidden>
+            <div class="ms-field">
+              <label class="ms-label" for="imageManualInput">手动填写模型 ID</label>
+              <div class="ms-manual-row">
+                <input id="imageManualInput" type="text" spellcheck="false" autocomplete="off" maxlength="220" placeholder="未识别到？手动添加模型 ID">
+                <label class="ms-manual-edit" title="勾选后，这个模型可用于参考图和继续修改"><input type="checkbox" id="imageManualEditCheck" checked><span>支持改图</span></label>
+                <button class="ms-manual-add-btn" id="imageManualAddBtn" type="button">添加</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 提示词模型 -->
+      <article class="ms-role ms-role-prompt" id="promptCard" data-role="prompt" aria-labelledby="promptRoleTitle">
+        <header class="ms-role-head">
+          <span class="ms-role-icon" aria-hidden="true"><svg class="icon"><use href="#i-spark"/></svg></span>
+          <div class="ms-role-title">
+            <h3 id="promptRoleTitle">提示词模型</h3>
+            <p>用来润色提示词，不负责出图</p>
+          </div>
+          <span class="ms-badge ms-badge-optional" id="promptBadge">可选</span>
+          <label class="ms-switch" title="启用或停用提示词模型">
+            <input type="checkbox" id="promptEnabledCheck" class="sr-only">
+            <span class="ms-switch-track" aria-hidden="true"><span class="ms-switch-knob"></span></span>
+            <span class="ms-switch-text" id="promptSwitchText">启用</span>
+          </label>
+        </header>
+        <div class="ms-role-body" id="promptBody">
+          <div class="ms-field">
+            <label class="ms-label" for="promptBaseUrlInput">请求地址 Base URL</label>
+            <div class="ms-url-shell">
+              <input id="promptBaseUrlInput" type="text" spellcheck="false" autocomplete="off" placeholder="https://…">
+            </div>
+          </div>
+          <div class="ms-field">
+            <label class="ms-label" for="promptProtocolSelect">接口格式</label>
+            <div class="ms-select-shell">
+              <select id="promptProtocolSelect" class="ms-select"></select>
+              <svg class="ms-select-chevron icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="ms-selected-hint" id="promptProtocolHint">决定请求接口的协议格式；切换后会清空已加载的模型。</div>
+          </div>
+          <div class="ms-field">
+            <label class="ms-label" for="promptApiKeyInput">API Key</label>
+            <div class="ms-key-shell">
+              <input id="promptApiKeyInput" type="password" spellcheck="false" autocomplete="off" placeholder="粘贴 API Key" aria-describedby="promptKeyHint">
+              <button class="ms-eye-btn" id="promptToggleKeyBtn" type="button" aria-label="显示或隐藏提示词模型 API Key" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span id="promptToggleKeyText">显示</span></button>
+            </div>
+            <div class="ms-key-hint" id="promptKeyHint">密钥经 Windows 系统加密保存，页面不会回显已保存的 Key。</div>
+          </div>
+          <div class="ms-field">
+            <div class="ms-label-row">
+              <label class="ms-label" for="promptModelSelect">模型</label>
+              <button class="ms-link-btn" id="promptLoadBtn" type="button" title="测试连接并加载可选模型"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span id="promptLoadText">加载模型</span></button>
+            </div>
+            <div class="ms-select-shell">
+              <select id="promptModelSelect" class="ms-select" aria-label="选择提示词模型"></select>
+              <svg class="ms-select-chevron icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+            <div class="ms-selected-hint" id="promptModelHint"></div>
+          </div>
+          <div class="ms-status" id="promptStatus" role="status"><span class="ms-status-dot"></span><span id="promptStatusText">未填写 API Key</span></div>
+          <button class="ms-advanced-toggle" id="promptAdvancedToggle" type="button" aria-expanded="false" aria-controls="promptAdvancedPanel">
+            <span class="ms-advanced-left"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>高级设置</span>
+            <span class="ms-advanced-right"><span id="promptAdvancedSummary">手动填写模型 ID</span><svg class="icon ms-advanced-caret" aria-hidden="true"><use href="#i-chevron-right"/></svg></span>
+          </button>
+          <div class="ms-advanced-panel" id="promptAdvancedPanel" hidden>
+            <div class="ms-field">
+              <label class="ms-label" for="promptManualInput">手动填写模型 ID</label>
+              <div class="ms-manual-row">
+                <input id="promptManualInput" type="text" spellcheck="false" autocomplete="off" maxlength="220" placeholder="未识别到？手动添加模型 ID">
+                <button class="ms-manual-add-btn" id="promptManualAddBtn" type="button">添加</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="ms-global-error" id="msGlobalError" role="alert" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+      <span id="msGlobalErrorText"></span>
+    </div>
+
+    <footer class="ms-foot">
+      <div class="ms-secure"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>API Key 由 Windows 系统加密保存，仅保存在本机</div>
+      <div class="ms-foot-actions">
+        <button class="btn ms-btn-ghost" id="cancelConfigBtn" type="button">取消</button>
+        <button class="btn btn-primary ms-btn-primary" id="saveConfigBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span id="saveConfigText">保存并使用</span></button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<!-- ============ About / author card ============ -->
+<div class="modal-layer" id="aboutModal" aria-hidden="true">
+  <div class="modal-backdrop" data-about-close></div>
+  <section class="about-modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" tabindex="-1">
+    <button class="modal-close" id="closeAboutBtn" type="button" aria-label="关闭关于"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <img class="about-mark" src="assets/icon.png" alt="" draggable="false">
+    <div class="about-overline">ABOUT · AI IMAGE STUDIO</div>
+    <h2 class="about-title" id="aboutTitle">小鹿绘境</h2>
+    <p class="about-tagline">AI 图像创作工作台</p>
+    <div class="about-author-card">
+      <span class="about-author-avatar" aria-hidden="true">鹿</span>
+      <span class="about-author-copy"><span>作者</span><strong>@爆小鹿</strong></span>
+    </div>
+    <p class="about-desc">选择一张图或写下一段提示词，生成、继续修改，并把每一个版本留在本机。你的图片与 API Key 默认只保存在这台电脑上。</p>
+    <dl class="about-meta">
+      <div><dt>版本</dt><dd class="plain" id="aboutVersion">1.0.0</dd></div>
+      <div><dt>本地图库</dt><dd id="aboutDataDir">—</dd></div>
+    </dl>
+    <div class="about-actions">
+      <button class="btn btn-primary" id="aboutOpenFolderBtn" type="button">打开图库文件夹</button>
+      <button class="btn btn-ghost" id="aboutCloseBtn" type="button">关闭</button>
+    </div>
+    <p class="about-footnote">生图请求只发送到你配置的 API 地址。提示词模型只负责润色提示词，不用于生成图片。</p>
+  </section>
+</div>
+
+<!-- ============ Gallery action dialog ============ -->
+<div class="modal-layer gd-layer" id="galleryDialog" aria-hidden="true">
+  <div class="modal-backdrop" data-gd-close></div>
+  <section class="gd-box" role="dialog" aria-modal="true" aria-labelledby="gdTitle" tabindex="-1">
+    <header class="gd-head">
+      <h2 id="gdTitle">操作</h2>
+      <button class="modal-close" id="gdCloseBtn" type="button" aria-label="关闭对话框"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="gd-body" id="gdBody"></div>
+    <p class="gd-error" id="gdError" role="alert" hidden></p>
+    <footer class="gd-foot">
+      <button class="btn gd-cancel-btn" id="gdCancelBtn" type="button">取消</button>
+      <button class="btn gd-confirm-btn" id="gdConfirmBtn" type="button">确定</button>
+    </footer>
+  </section>
+</div>
+
+<script src="i18n.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

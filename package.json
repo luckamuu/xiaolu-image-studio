@@ -1,0 +1,89 @@
+{
+  "name": "xiaoluhuijing-image-studio",
+  "productName": "小鹿绘境",
+  "version": "1.1.0",
+  "description": "小鹿绘境 · AI 图像创作工作台，支持文生图、带图改图、继续修改、本地分组图库与四语言界面。",
+  "author": {
+    "name": "爆小鹿 (@爆小鹿)"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main/main.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test --test-isolation=none test/providers.test.mjs",
+    "dist": "electron-builder --win nsis --x64",
+    "dist:dir": "electron-builder --win dir --x64"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@google/genai": "3.12.0",
+    "openai": "7.82.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.baoxiaolu.xiaoluhuijing",
+    "productName": "小鹿绘境",
+    "copyright": "Copyright © 2026 爆小鹿 (@爆小鹿)",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "extraMetadata": {
+      "author": {
+        "name": "爆小鹿 (@爆小鹿)"
+      },
+      "copyright": "Copyright © 2026 爆小鹿 (@爆小鹿)"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Xiaoluhuijing",
+      "artifactName": "Xiaoluhuijing-Image-Studio-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "selectPerMachineByDefault": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "小鹿绘境",
+      "uninstallDisplayName": "小鹿绘境 · AI 图像工作台（作者 @爆小鹿）",
+      "installerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerHeader": "build/installerHeader.bmp",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "language": "2052",
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "displayLanguageSelector": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Xiaoluhuijing-Image-Studio-Setup-${version}-${arch}.${ext}"
+    }
+  }
+}

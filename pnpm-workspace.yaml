@@ -1,0 +1,10 @@
+packages: []
+nodeLinker: hoisted
+storeDir: .pnpm-store
+allowBuilds:
+  electron: true
+  electron-winstaller: true
+  protobufjs: true
+minimumReleaseAgeExclude:
+  - '@anthropic-ai/sdk@1.25.0'
+  - openai@7.82.0

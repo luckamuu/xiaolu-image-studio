@@ -1,0 +1,208 @@
+'use strict';
+
+const OpenAI = require('openai').default;
+const { toFile } = require('openai');
+const { UserError, REFINE_SYSTEM, cleanRefinedText, toSourceList } = require('./common');
+const { normalizeModel, sanitizeParams } = require('../capabilities');
+
+function normalizeOpenAIBaseUrl(raw) {
+  const url = new URL(String(raw || '').trim());
+  let path = url.pathname.replace(/\/+$/, '');
+  if (!path) path = '/v1';
+  url.pathname = path;
+  url.search = '';
+  url.hash = '';
+  return url.toString().replace(/\/+$/, '');
+}
+
+function makeClient(profile, apiKey, timeout) {
+  return new OpenAI({
+    apiKey,
+    baseURL: normalizeOpenAIBaseUrl(profile.baseUrl),
+    timeout,
+    maxRetries: 1
+  });
+}
+
+async function listModels(profile, apiKey) {
+  const client = makeClient(profile, apiKey, 60000);
+  const page = await client.models.list();
+  const items = [];
+  const seen = new Set();
+  async function consume(model) {
+    const id = String(model && model.id || '').trim();
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    items.push({ id, name: id });
+  }
+  if (page && typeof page[Symbol.asyncIterator] === 'function') {
+    for await (const model of page) await consume(model);
+  } else if (page && Array.isArray(page.data)) {
+    for (const model of page.data) await consume(model);
+  }
+  return items;
+}
+
+function sizeFor(model, ratio) {
+  const family = model.capabilities.family;
+  if (family === 'dall-e-3' || family === 'dalle3') {
+    return { '1:1': '1024x1024', '16:9': '1792x1024', '9:16': '1024x1792' }[ratio] || null;
+  }
+  if (family === 'dalle2') return ratio === '1:1' ? '1024x1024' : null;
+  if (family === 'gpt-image') {
+    if (/-2\.[56]|-3/.test(model.id.toLowerCase())) {
+      return {
+        '1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536',
+        '16:9': '1536x864', '9:16': '864x1536', '4:3': '1536x1152'
+      }[ratio] || customSizeFor(ratio);
+    }
+    return { '1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536' }[ratio] || customSizeFor(ratio);
+  }
+  // Conservative defaults for a manually added OpenAI-compatible image model.
+  return { '1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536' }[ratio] || customSizeFor(ratio);
+}
+
+/** Build a 16px-aligned size for a custom width:height ratio (relay / compatible models). */
+function customSizeFor(ratio) {
+  const match = /^([1-9]\d{0,2}):([1-9]\d{0,2})$/.exec(String(ratio || ''));
+  if (!match) return null;
+  const rw = Number(match[1]);
+  const rh = Number(match[2]);
+  const longEdge = 1536;
+  const step = 16;
+  let w, h;
+  if (rw >= rh) {
+    w = longEdge;
+    h = Math.max(step, Math.round((longEdge * rh / rw) / step) * step);
+  } else {
+    h = longEdge;
+    w = Math.max(step, Math.round((longEdge * rw / rh) / step) * step);
+  }
+  if (w < 256 || h < 256) return null;
+  return `${w}x${h}`;
+}
+
+async function readImageResult(response) {
+  const data = response && Array.isArray(response.data) ? response.data : [];
+  if (!data.length) throw new UserError('接口调用成功，但没有返回图片数据。');
+  const first = data[0];
+  let buffer;
+  if (first && first.b64_json) {
+    buffer = Buffer.from(String(first.b64_json), 'base64');
+  } else if (first && first.url) {
+    let download;
+    try {
+      download = await fetch(first.url, { signal: AbortSignal.timeout(120000) });
+    } catch (error) {
+      throw new UserError('图片已经生成，但下载结果链接失败，请重试。');
+    }
+    if (!download.ok) throw new UserError(`图片已经生成，但下载结果链接失败（HTTP ${download.status}）。`);
+    buffer = Buffer.from(await download.arrayBuffer());
+  }
+  if (!buffer || !buffer.length) throw new UserError('接口返回的图片数据为空。');
+  return { buffer, mimeHint: first.mime_type || null };
+}
+
+async function generateImage({ profile, apiKey, modelId, prompt, params, source, sources }) {
+  const model = normalizeModel('openai', { id: modelId });
+  if (model.kind !== 'image') throw new UserError('所选模型不是图像模型，请换用生图模型。');
+  const caps = model.capabilities;
+  const sourceList = toSourceList(source, sources);
+  if (sourceList.length && !caps.supportsEdit) throw new UserError('当前模型仅支持文生图，不能使用参考图或继续修改。');
+  const p = sanitizeParams(model, params);
+  const client = makeClient(profile, apiKey, 300000);
+
+  const body = {
+    model: modelId,
+    prompt,
+    n: 1
+  };
+  const size = sizeFor(model, p.ratio);
+  if (size) body.size = size;
+  if (p.quality) body.quality = p.quality;
+
+  const family = caps.family;
+  if (family === 'gpt-image') {
+    if (p.format) body.output_format = p.format;
+  } else if (family === 'dall-e-3' || family === 'dalle3' || family === 'dalle2') {
+    body.response_format = 'b64_json';
+  }
+  // Manually added relay models get only the minimal official Images fields
+  // (model, prompt, n, size) to avoid sending unsupported quality/format flags.
+
+  let response;
+  if (sourceList.length) {
+    const files = await Promise.all(sourceList.map((item, index) =>
+      toFile(item.buffer, item.name || `reference-${index + 1}.png`, { type: item.mime || 'image/png' })
+    ));
+    const editPrompt = sourceList.length > 1
+      ? `参考图共 ${sourceList.length} 张，按提供顺序编号为：参考图一、参考图二…；请按提示词中的编号理解。\n\n${prompt}`
+      : prompt;
+    response = await client.images.edit({ ...body, prompt: editPrompt, image: files.length === 1 ? files[0] : files });
+  } else {
+    response = await client.images.generate(body);
+  }
+  return readImageResult(response);
+}
+
+function messageText(response) {
+  const choice = response && Array.isArray(response.choices) ? response.choices[0] : null;
+  const content = choice && choice.message ? choice.message.content : '';
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content.map(part => {
+      if (typeof part === 'string') return part;
+      if (part && typeof part.text === 'string') return part.text;
+      if (part && typeof part.content === 'string') return part.content;
+      return '';
+    }).join('\n');
+  }
+  return '';
+}
+
+/**
+ * Prompt refinement through the OpenAI-compatible Chat Completions API.
+ * This covers OpenAI, DeepSeek and the many OpenAI-compatible relays.
+ */
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources }) {
+  if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
+  if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
+  const client = makeClient(profile, apiKey, 120000);
+  const text = String(prompt).trim();
+  const sourceList = toSourceList(source, sources);
+  const userContent = withImage => {
+    if (!withImage || !sourceList.length) return text;
+    const images = sourceList.map(item => ({
+      type: 'image_url', image_url: { url: `data:${item.mime || 'image/png'};base64,${item.buffer.toString('base64')}` }
+    }));
+    if (sourceList.length === 1) return [{ type: 'text', text }, images[0]];
+    return [
+      ...images,
+      { type: 'text', text: `参考图共 ${sourceList.length} 张，按提供顺序编号为：参考图一、参考图二…；请保留提示词中的这些指代。\n\n${text}` }
+    ];
+  };
+  const request = withImage => client.chat.completions.create({
+    model: modelId,
+    messages: [
+      { role: 'system', content: REFINE_SYSTEM },
+      { role: 'user', content: userContent(withImage) }
+    ],
+    temperature: 0.4,
+    max_tokens: 1200
+  });
+  let response;
+  try {
+    response = await request(sourceList.length > 0);
+  } catch (error) {
+    // Some text-only models (for example DeepSeek's chat models) reject image
+    // parts. Fall back to a text-only refinement instead of failing outright.
+    const status = Number(error && (error.status ?? error.statusCode ?? error.code));
+    if (!sourceList.length || (status !== 400 && status !== 422)) throw error;
+    response = await request(false);
+  }
+  const cleaned = cleanRefinedText(messageText(response));
+  if (!cleaned) throw new UserError('提示词模型没有返回可用的提示词，请重试。');
+  return { text: cleaned.slice(0, 4000), model: modelId };
+}
+
+module.exports = { normalizeOpenAIBaseUrl, listModels, generateImage, refinePrompt, readImageResult };

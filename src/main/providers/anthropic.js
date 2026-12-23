@@ -1,0 +1,74 @@
+'use strict';
+
+const Anthropic = require('@anthropic-ai/sdk').default || require('@anthropic-ai/sdk').Anthropic;
+const { UserError, REFINE_SYSTEM, cleanRefinedText, toSourceList } = require('./common');
+
+function normalizeAnthropicBaseUrl(raw) {
+  const url = new URL(String(raw || '').trim());
+  let path = url.pathname.replace(/\/+$/, '');
+  if (/\/v1$/.test(path)) path = path.replace(/\/v1$/, '');
+  url.pathname = path || '/';
+  url.search = '';
+  url.hash = '';
+  return url.toString().replace(/\/+$/, '');
+}
+
+function makeClient(profile, apiKey, timeout = 60000) {
+  return new Anthropic({
+    apiKey,
+    baseURL: normalizeAnthropicBaseUrl(profile.baseUrl),
+    timeout,
+    maxRetries: 1,
+    // The current SDK sends `Authorization: Bearer <key>`. Older
+    // Anthropic-compatible relays expect the traditional `x-api-key`; sending
+    // the same key in both headers keeps official access and relays working.
+    defaultHeaders: { 'x-api-key': apiKey }
+  });
+}
+
+async function listModels(profile, apiKey) {
+  const client = makeClient(profile, apiKey, 60000);
+  const page = await client.models.list();
+  const items = [];
+  const seen = new Set();
+  async function consume(model) {
+    const id = String(model && model.id || '').trim();
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    items.push({ id, displayName: model.display_name || model.displayName || undefined });
+  }
+  if (page && typeof page[Symbol.asyncIterator] === 'function') {
+    for await (const model of page) await consume(model);
+  } else if (page && Array.isArray(page.data)) {
+    for (const model of page.data) await consume(model);
+  }
+  return items;
+}
+
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources }) {
+  if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
+  if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
+  const client = makeClient(profile, apiKey, 120000);
+  const sourceList = toSourceList(source, sources);
+  const content = [];
+  for (const item of sourceList) {
+    content.push({
+      type: 'image',
+      source: { type: 'base64', media_type: item.mime || 'image/png', data: item.buffer.toString('base64') }
+    });
+  }
+  content.push({ type: 'text', text: String(prompt).trim() });
+  const message = await client.messages.create({
+    model: modelId,
+    max_tokens: 1200,
+    temperature: 0.4,
+    system: REFINE_SYSTEM,
+    messages: [{ role: 'user', content }]
+  });
+  const blocks = message && Array.isArray(message.content) ? message.content : [];
+  const text = cleanRefinedText(blocks.filter(block => block && block.type === 'text').map(block => block.text || '').join('\n'));
+  if (!text) throw new UserError('提示词模型没有返回可用的提示词，请重试。');
+  return { text: text.slice(0, 4000), model: modelId };
+}
+
+module.exports = { normalizeAnthropicBaseUrl, listModels, refinePrompt };
