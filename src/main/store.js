@@ -173,8 +173,6 @@ class Store {
   }
 
   normalizeLibrary() {
-    const maxSeq = this.library.records.reduce((max, r) => Math.max(max, Number(r.seq) || 0), 0);
-    this.library.nextSeq = Math.max(Number(this.library.nextSeq) || 1, maxSeq + 1);
     const groups = [];
     const seen = new Set();
     const rawGroups = Array.isArray(this.library.groups) ? this.library.groups : [];
@@ -196,6 +194,33 @@ class Store {
     for (const record of this.library.records) {
       if (record.groupId && !groupIds.has(record.groupId)) record.groupId = null;
       if (record.groupId === undefined) record.groupId = null;
+    }
+    this.compactSequences();
+  }
+
+  /**
+   * Keep the visible work/version numbers contiguous (1..N).
+   * Deleting all works therefore makes the next generated work "作品 01" / v1 again.
+   * Stored references to a kept parent record get their "vN · title" label refreshed too.
+   */
+  compactSequences() {
+    const records = this.library.records;
+    records.forEach((record, index) => {
+      const seq = index + 1;
+      const wasAutoTitle = /^作品 \d+$/.test(String(record.title || ''));
+      record.seq = seq;
+      if (wasAutoTitle) record.title = `作品 ${padSeq(seq)}`;
+    });
+    this.library.nextSeq = records.length + 1;
+    const byId = new Map(records.map(record => [record.id, record]));
+    const refreshSource = source => {
+      if (!source || source.kind !== 'record' || !source.recordId) return;
+      const parent = byId.get(source.recordId);
+      if (parent) source.name = `v${parent.seq} · ${parent.title}`;
+    };
+    for (const record of records) {
+      if (Array.isArray(record.sources)) record.sources.forEach(refreshSource);
+      if (record.source) refreshSource(record.source);
     }
   }
 
@@ -529,6 +554,7 @@ class Store {
     const removed = this.library.records.filter(record => ids.has(record.id));
     if (!removed.length) throw new UserError('找不到要删除的作品。');
     this.library.records = this.library.records.filter(record => !ids.has(record.id));
+    this.compactSequences();
     this.pruneEmptyAutoGroups();
     this.saveLibrary();
 
