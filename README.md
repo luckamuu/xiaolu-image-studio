@@ -31,6 +31,7 @@
 - 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.1.0-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
+- 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
 
 > 数据和 API 设置保存在 `%APPDATA%\小鹿绘境`（图片在 `assets/`，图库在 `library.json`，设置在 `settings.json`）。升级安装不会清空本地图库；卸载前建议自行备份。
 
