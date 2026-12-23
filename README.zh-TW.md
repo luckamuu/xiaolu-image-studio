@@ -1,0 +1,197 @@
+<div align="center">
+  <p><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <strong>繁體中文</strong> | <a href="README.ja.md">日本語</a></p>
+  <img src="build/icon.png" width="118" alt="小鹿繪境圖標" />
+  <h1>小鹿繪境 · Xiaolu Huijing Image Studio</h1>
+  <p>一個屬於你的本地 AI 圖像創作工作臺：文生圖、帶圖改圖、繼續修改、版本分組圖庫，四語言界面。</p>
+  <p>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.0-3b82f6?style=flat-square" alt="release v1.1.0" /></a>
+    <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
+    <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
+    <img src="https://img.shields.io/badge/tests-18%20passed-22c55e?style=flat-square" alt="18 tests passed" />
+    <img src="https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20English%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="簡體中文 / 繁體中文 / English / 日本語" />
+  </p>
+  <p>
+    <a href="#下載">下載</a> ·
+    <a href="#界面預覽">界面預覽</a> ·
+    <a href="#主要功能">主要功能</a> ·
+    <a href="#快速開始">快速開始</a> ·
+    <a href="#base-url-怎麼填">Base URL</a> ·
+    <a href="#開發與構建">開發</a>
+  </p>
+</div>
+
+> 作者：**@爆小鹿**（GitHub：[@luckamuu](https://github.com/luckamuu)） · 倉庫：[luckamuu/xiaolu-image-studio](https://github.com/luckamuu/xiaolu-image-studio)
+
+小鹿繪境把「一個出圖模型 + 一個可選提示詞模型」做成輕量的本地工作臺：在左邊寫提示詞、放參考圖、調參數，在右邊看結果、繼續修改；所有版本自動收進本地圖庫。API Key 經 Windows 系統加密，只保存在這臺電腦上。
+
+## 下載
+
+**[⬇️ 前往 Releases 下載最新版安裝包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
+
+- 當前版本：**v1.1.0**（Windows 10 / 11 · x64）
+- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.1.0-x64.exe`
+- 雙擊安裝，選擇安裝目錄；安裝完成後會創建桌面和開始菜單快捷方式（「小鹿繪境」）。
+- 需要自己的 API Key，軟件不附帶任何額度或內置 Key。
+- 當前安裝包**未配置代碼簽名證書**；Windows SmartScreen 可能提示「未知發佈者」，可點「更多信息 → 仍要運行」。安裝包 SHA-256 會寫在對應 Release 的說明裡，可自行校驗。
+
+> 數據和 API 設置保存在 `%APPDATA%\小鹿繪境`（圖片在 `assets/`，圖庫在 `library.json`，設置在 `settings.json`）。升級安裝不會清空本地圖庫；卸載前建議自行備份。
+
+## 界面預覽
+
+| 創作頁 | 圖庫（分組管理） |
+| --- | --- |
+| ![創作頁](docs/screenshots/creation.png) | ![圖庫](docs/screenshots/gallery.png) |
+| 左側創作欄、右側結果畫布，同組版本用 `‹ 3 / 3 ›` 切換 | 搜索、多選移動/刪除、拖拽分組，點卡片回到創作頁 |
+| **模型設置** | **English 界面** |
+| ![模型設置](docs/screenshots/settings.png) | ![English 界面](docs/screenshots/creation-en.png) |
+
+> 截圖使用內置測試用演示圖片和演示配置，並非真實賬號內容。右上角地球圖標可切換到 簡體中文 / 繁體中文 / English / 日本語。
+
+## 主要功能
+
+- 🎨 **文生圖 & 繼續修改**：選中文生圖結果點「繼續修改」，結果會成為唯一的修改來源；修改提示詞後再生成，新結果和舊版本自動歸入同一作品組。**多張參考圖請用「添加圖片」主動添加**（最多 8 張，可調整順序），「繼續修改」不會累加參考圖。
+- 🖼️ **多參考圖**：一次可添加多張 PNG / JPG / WebP（單張 ≤ 15 MB），編號為「參考圖一 / 參考圖二…」；提示詞裡可寫「參考圖二修改圖一」，按列表順序對應。
+- 🗂️ **本地圖庫**：頂欄「創作 | 圖庫」切換。左側分組（全部作品 / 未分組 / 我的分組），右側作品網格；支持搜索、新建分組、重命名、解散、整組刪除、多選移動、全選刪除，也可以把作品卡片拖到左側分組。點任意作品回到創作頁載入。
+- 🌐 **四語言界面**：右上角地球下拉可切換 **簡體中文 / 繁體中文 / English / 日本語**；選擇保存在本機，重啟後保留。主界面、模型設置、圖庫、彈窗、按鈕提示和動態狀態都會跟隨切換；用戶寫的提示詞不會被自動翻譯。
+- ⚙️ **雙模型設置**：只保留「圖片模型（必填）」和「提示詞模型（可選）」兩張卡片：**Base URL → 接口格式 → API Key → 加載模型 → 選擇模型 → 保存並使用**。支持手動填寫模型 ID；圖片模型可設置「支持改圖」。
+- 🧩 **多接口**：圖片模型支持 **OpenAI 兼容 / Gemini**；提示詞模型額外支持 **Claude / Anthropic**。DeepSeek 等文本模型走 OpenAI 兼容接口。
+- ✨ **提示詞潤色**：使用獨立的提示詞模型（OpenAI 兼容、Claude、Gemini）對當前提示詞做保守潤色；保留原意，不擅自添加風格/構圖/畫幅；可「撤銷潤色」。
+- 📐 **畫面參數**：按模型能力顯示 1K/2K/4K、畫質、輸出格式、生成數量、隨機種子等；支持預設比例，也支持自定義 `寬 : 高`（1–999，由模型/應用換算成對應尺寸）。
+- 🖥️ **結果操作**：對比原圖、導出下載、同一作品組內的版本 `‹ ›` 切換；生成過程有預計進度和預計耗時（僅估算）。
+- 🔐 **數據留在本機**：圖片、提示詞、參數、版本關係和生成耗時保存在本地；API Key 經 Electron `safeStorage`（Windows DPAPI）加密保存，界面不回顯已保存的 Key；應用沒有遙測，也不會把請求發到未配置的地址。
+
+## 快速開始
+
+1. **安裝並打開** 小鹿繪境。首次打開是空白工作臺。
+2. 點左上角 **模型設置**。
+3. 配置 **圖片模型**：
+   - 填「請求地址 Base URL」；
+   - 選「接口格式」（OpenAI 兼容 / Gemini）；
+   - 填 API Key，點模型欄右上角的 **加載模型**；
+   - 從下拉框選擇模型（例如 `gemini-3-pro-image` / 你的中轉站提供的生圖模型）；
+   - 如果模型列表裡沒有，可在「高級設置 → 手動填寫模型 ID」添加，並勾選「支持改圖」。
+4. 可選：在右側 **提示詞模型** 卡片點「啟用」，按同樣順序配置一個文本模型（OpenAI 兼容 / Claude / Gemini），然後 **保存並使用**。
+5. 寫完提示詞（`Ctrl + Enter` 也可以生成），可選：
+   - 點 **添加圖片** 加參考圖（可多張，注意列表順序）；
+   - 設置比例（含自定義）、分辨率/畫質、生成數量等；
+   - 點 **生成圖片**。
+6. 出圖後：
+   - 點結果旁的 `‹ ›` 查看同組其它版本；
+   - 點 **繼續修改** 把該結果設為修改來源，改提示詞後再生成；
+   - 點 **對比原圖** 查看第一張參考圖，點 **下載** 導出圖片。
+7. 頂欄切到 **圖庫** 管理作品：搜索、多選「移動到…」、刪除、新建/重命名/刪除分組、把卡片拖到左側分組。點擊卡片會回創作頁並載入該作品。
+8. 想潤色提示詞：點提示詞區域右上角的 **潤色**；不滿意可點 **撤銷潤色**。
+9. 界面語言在右上角地球圖標切換：簡體中文 / 繁體中文 / English / 日本語。
+
+## Base URL 怎麼填
+
+這是最容易填錯的一項。**Base URL 是接口的根地址，不是完整的請求地址**；具體路徑（如 `/chat/completions`、`/images/generations`、`/images/edits`、`/models`）由應用拼接，**不要自己寫進去**，也不要寫末尾多餘的斜槓。
+
+| 接口格式 | 典型 Base URL | 說明 |
+| --- | --- | --- |
+| OpenAI 兼容 | `https://api.openai.com/v1` | 官方 OpenAI 中轉請填到 `/v1`；**只填域名（無路徑）時應用會自動補 `/v1`**。 |
+| OpenAI 兼容 · DeepSeek | `https://api.deepseek.com` 或 `https://api.deepseek.com/v1` | 用於提示詞模型；DeepSeek 走 OpenAI 協議。 |
+| OpenAI 兼容 · 中轉站 | 例如 `https://relay.example.com/v1` | **照服務商文檔裡的 Base URL 原樣填**；如果它是 `https://xxx.com/api/v1` 也完整照填，不要只填域名。 |
+| Gemini | `https://generativelanguage.googleapis.com` | 官方地址可以只填域名（默認使用 `v1beta`）；也可以帶 `/v1beta` 或 `/v1`，應用會識別並去掉、再按對應版本拼接。中轉站按它提供的 Gemini 兼容地址填。 |
+| Claude / Anthropic | `https://api.anthropic.com` | 只用於提示詞模型；帶不帶 `/v1` 都可以，應用會統一處理。Anthropic 官方 API 不生成圖片。 |
+
+幾個要點：
+
+- **OpenAI 兼容大約 90% 的情況需要寫到 `/v1`**。例如官方是 `https://api.openai.com/v1`，常見的 One API / New API 中轉是 `https://你的中轉域名/v1`；如果只填 `https://api.openai.com`，應用會自動補成 `/v1`。但中轉站如果要求的是 `/api/v1`、`/openai/v1` 這類前綴，就**必須完整手填**，不能只寫域名。
+- ❌ 不要填 `https://api.openai.com/v1/chat/completions`、`.../v1/images/generations` 或 `.../v1/models`，這些是應用拼接後的完整路徑，填進 Base URL 會變成重複路徑並報 404。
+- Gemini 官方默認走 `v1beta`；如果你明確要 `v1`，可以填 `https://generativelanguage.googleapis.com/v1`。不要把 `/v1beta/models/...` 這類完整接口路徑當 Base URL。
+- **Base URL 與接口格式必須對應**：OpenAI 兼容格式不會自動變成 Gemini 協議。切換接口格式後，應用不會改你已經填的 Base URL，但會清空已加載的模型，需要重新「加載模型」。
+- 填完 Base URL + API Key 後先點 **加載模型** 驗證連通；如果 404，優先檢查是不是多填/少填了 `/v1` 或路徑前綴；如果 401 / 403，檢查 Key 是否有效以及是否有該模型權限。
+- 請求只發送到你填寫的 Base URL。中轉站必須真的實現了對應的 OpenAI / Gemini / Anthropic 接口；不兼容時可在「高級設置」手動添加模型 ID 或換官方接口。
+
+### 三種接口各能做什麼
+
+| 協議 | 圖片模型 | 提示詞模型 | 說明 |
+| --- | --- | --- | --- |
+| OpenAI 兼容 | ✅ 生成 / 改圖 / 模型列表 | ✅ 潤色 | 支持官方 OpenAI、DeepSeek 以及兼容中轉站；按 OpenAI SDK 的路徑拼接。 |
+| Gemini | ✅ 生成 / 改圖 / 模型列表 | ✅ 潤色 | 支持官方 Google Gemini 及兼容地址；圖片參數包含比例、分辨率等。 |
+| Claude / Anthropic | ❌ | ✅ 潤色 / 模型列表 | Anthropic Messages API 只輸出文本，所以只能作為提示詞模型。 |
+
+模型能力由內置規則與模型 ID 推斷，不是所有中轉站都會返回完整能力描述。手動添加的未知模型只發送最保守的官方字段；勾選「支持改圖」後才允許送參考圖。
+
+## 界面語言
+
+右上角地球圖標可切換四種界面語言。切換後立即生效，並保存在本機 `localStorage`，重啟仍保持選擇。
+
+- **簡體中文**（默認）
+- **繁體中文**
+- **English**
+- **日本語**
+
+界面語言只翻譯應用界面文案，不會翻譯你寫的提示詞、作品名稱或圖片裡的文字。提示詞潤色仍按提示詞本身的語言進行保守潤色；需要英文/日文輸出提示詞時，直接在提示詞裡寫明即可。
+
+## 數據、安全與隱私
+
+- API Key 只在 Electron 主進程處理，通過 `safeStorage`（Windows 上由系統 DPAPI 保護）加密後寫入 `%APPDATA%\小鹿繪境\settings.json`；渲染頁面（界面）不保存也不回顯已保存的 Key。
+- 生成圖片由主進程接收並保存到本地 `%APPDATA%\小鹿繪境\assets`；縮略圖和圖庫關係也保存在本地。
+- 界面通過只讀自定義協議 `hj-media://asset/...` 從本地圖庫加載圖片；渲染進程啟用了上下文隔離、沙箱和 CSP，未開啟 Node 集成。
+- 沒有遙測。只有你在「模型設置」裡填寫的 Base URL 會收到提示詞、參考圖和生成/潤色請求；API Key 不會寫入日誌。
+- 刪除作品/分組前會二次確認；刪除作品會清理未被其它記錄引用的圖片和縮略圖。仍被保留作品作為參考圖使用的文件不會被誤刪。
+- 提示詞和圖片可能包含敏感內容，項目和作者不會上傳你的圖庫；請自行備份 `%APPDATA%\小鹿繪境`。
+
+## 開發與構建
+
+需要 **Windows + Node.js ≥ 22.12 + pnpm 10+**。
+
+```powershell
+pnpm install
+pnpm start        # 開發模式啟動 Electron
+pnpm test         # Provider 能力/接口模擬測試（當前 18 項全過）
+pnpm dist         # 打包 x64 NSIS 安裝包到 release/
+pnpm dist:dir     # 只生成 release/win-unpacked/
+```
+
+構建使用 Electron 45.8.2 與 electron-builder 26.18.0。國內網絡下可以在運行前設置 `ELECTRON_MIRROR`、`electron_config_cache`、`ELECTRON_BUILDER_BINARIES_MIRROR` 使用鏡像。
+
+### 目錄結構
+
+```text
+src/main/                 Electron 主進程、本地存儲、API 適配層
+  providers/              OpenAI / Gemini / Anthropic 官方 SDK 封裝
+src/preload/              contextBridge 安全橋接
+src/renderer/             界面（HTML / CSS / JS）
+  i18n.js / i18n.css      四語言界面語言包與切換
+  gallery.css             圖庫頁樣式
+  assets/                 應用圖標
+build/                    程序圖標、安裝器美術資源與獨立卸載器源碼
+test/                     Provider 測試、mock server 與演示圖
+scripts/                  圖標 / 安裝器資源生成腳本
+docs/screenshots/         README 使用的界面截圖
+release/                  打包輸出（已 gitignore）
+```
+
+### 本地測試
+
+- `pnpm test`：18 項 provider/capability 測試，覆蓋 OpenAI / Gemini / Anthropic 適配、多參考圖、自定義比例、提示詞潤色與錯誤信息不洩露 Key。
+- 另做過真實 Electron 聯調（本地官方格式 mock server）：模型設置保存/讀取、文生圖、繼續修改、多參考圖、上傳參考圖、401 錯誤、手動模型、提示詞潤色、導入導出與重啟持久化。
+- 圖庫 E2E（臨時副本）：搜索、建組、重命名、多選移動、拖拽歸類、整組刪除 + 文件清理、解散、全選刪除、空狀態、同組版本切換。
+- 界面語言：簡體 / 繁體 / English / 日本語 切換與刷新保持；英文模式掃描主界面、模型設置、圖庫和彈窗的文案及屬性無漏翻。
+
+## 版本亮點 · v1.1.0
+
+- 全新「雙模型」模型設置：圖片模型 + 可選提示詞模型；Base URL、接口格式、API Key、加載模型、手動模型 ID。
+- 多參考圖（最多 8 張，可排序/移除）、自定義畫面比例、提示詞潤色與撤銷潤色。
+- 頂欄「創作 | 圖庫」：本地作品分組、搜索、多選移動/刪除、拖拽歸類、同組版本切換。
+- 簡體中文 / 繁體中文 / English / 日本語 四語言界面。
+- 本地圖庫升級為帶 `groups` 的分組結構；舊圖庫記錄進入「未分組」，自動保留歷史記錄。
+
+## 已知限制
+
+- 需要自備可用的 API Key 與兼容接口；不附帶額度、代理或內置 Key。
+- 不同中轉站對官方接口的兼容程度不同；不兼容的模型可在「高級設置」手動添加，或換官方接口。
+- 當前沒有自動更新、蒙版局部重繪、擴圖、放大、取消正在進行的遠程請求等高級能力。
+- 最多 8 張參考圖；單張上傳 ≤ 15 MB（PNG / JPG / WebP）。
+- 部分由服務端/主進程直接返回的底層錯誤信息仍可能是中文；界面框架、按鈕、狀態和彈窗均已跟隨界面語言。
+- 當前發佈為 Windows x64 安裝包；未提供 macOS / Linux 構建。
+
+---
+
+<div align="center">
+  <p>由 <strong>@爆小鹿</strong> 設計與開發 · 如果小鹿繪境對你有幫助，歡迎給倉庫一個 ⭐</p>
+  <p><a href="https://github.com/luckamuu/xiaolu-image-studio">github.com/luckamuu/xiaolu-image-studio</a></p>
+</div>
