@@ -52,7 +52,8 @@ const server = http.createServer(async (req, res) => {
     if (chat.stream === true) {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
       const frames = [
-        { choices: [{ index: 0, delta: { role: 'assistant', content: '雨夜灯塔，' }, finish_reason: null }] },
+        { choices: [{ index: 0, delta: { role: 'assistant', reasoning_content: '先理解画面，' }, finish_reason: null }] },
+        { choices: [{ index: 0, delta: { content: '雨夜灯塔，' }, finish_reason: null }] },
         { choices: [{ index: 0, delta: { content: '电影感构图。' }, finish_reason: null }] },
         { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
       ];
@@ -99,7 +100,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p.endsWith(':streamGenerateContent') && req.method === 'POST') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
-    res.write('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: '雨夜灯塔，' }] }, index: 0 }] }) + '\n\n');
+    res.write('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: '先想构图。', thought: true }, { text: '雨夜灯塔，' }] }, index: 0 }] }) + '\n\n');
     res.write('data: ' + JSON.stringify({
       candidates: [{ content: { role: 'model', parts: [{ text: '电影感构图。' }] }, finishReason: 'STOP', index: 0 }],
       usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 12, totalTokenCount: 22 }
@@ -118,6 +119,7 @@ const server = http.createServer(async (req, res) => {
       const event = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
       event('message_start', { type: 'message_start', message: { id: 'msg_test', type: 'message', role: 'assistant', model: messageBody.model || 'claude-sonnet-latest', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 0 } } });
       event('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+      event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: '先想构图。' } });
       event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '雨夜灯塔，' } });
       event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '电影感构图。' } });
       event('content_block_stop', { type: 'content_block_stop', index: 0 });
@@ -456,11 +458,15 @@ test('prompt modes: dedicated system prompts, custom instruction, validation and
 test('OpenAI-compatible: prompt optimization streams deltas and honours the selected mode', async () => {
   requests.length = 0;
   const deltas = [];
+  const reasoning = [];
   const result = await openai.refinePrompt({
     profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'deepseek-chat',
-    prompt: '画一个雨夜灯塔', mode: 'enrich', onDelta: delta => deltas.push(delta)
+    prompt: '画一个雨夜灯塔', mode: 'enrich',
+    onDelta: delta => deltas.push(delta),
+    onReasoning: delta => reasoning.push(delta)
   });
   assert.deepEqual(deltas, ['雨夜灯塔，', '电影感构图。']);
+  assert.deepEqual(reasoning, ['先理解画面，']);
   assert.equal(result.text, '雨夜灯塔，电影感构图。');
   assert.equal(result.mode, 'enrich');
   const chats = requests.filter(r => r.path === '/v1/chat/completions');
@@ -484,11 +490,15 @@ test('OpenAI-compatible: custom mode transmits the user instruction inside the f
 test('Gemini: prompt optimization streams via streamGenerateContent with the mode prompt', async () => {
   requests.length = 0;
   const deltas = [];
+  const reasoning = [];
   const result = await gemini.refinePrompt({
     profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-3.8-flash',
-    prompt: '画一个雨夜灯塔', mode: 'concise', onDelta: delta => deltas.push(delta)
+    prompt: '画一个雨夜灯塔', mode: 'concise',
+    onDelta: delta => deltas.push(delta),
+    onReasoning: delta => reasoning.push(delta)
   });
   assert.deepEqual(deltas, ['雨夜灯塔，', '电影感构图。']);
+  assert.deepEqual(reasoning, ['先想构图。']);
   assert.equal(result.text, '雨夜灯塔，电影感构图。');
   assert.equal(result.mode, 'concise');
   const request = requests.find(r => r.path.includes('gemini-3.8-flash:streamGenerateContent'));
@@ -502,11 +512,15 @@ test('Gemini: prompt optimization streams via streamGenerateContent with the mod
 test('Anthropic: prompt optimization streams text_delta events and honours the selected mode', async () => {
   requests.length = 0;
   const deltas = [];
+  const reasoning = [];
   const result = await anthropic.refinePrompt({
     profile: { baseUrl: base }, apiKey: 'test-ant-key', modelId: 'claude-sonnet-latest',
-    prompt: '画一个雨夜灯塔', mode: 'english', onDelta: delta => deltas.push(delta)
+    prompt: '画一个雨夜灯塔', mode: 'english',
+    onDelta: delta => deltas.push(delta),
+    onReasoning: delta => reasoning.push(delta)
   });
   assert.deepEqual(deltas, ['雨夜灯塔，', '电影感构图。']);
+  assert.deepEqual(reasoning, ['先想构图。']);
   assert.equal(result.text, '雨夜灯塔，电影感构图。');
   assert.equal(result.mode, 'english');
   const request = requests.find(r => r.path === '/v1/messages');

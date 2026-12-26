@@ -112,6 +112,9 @@ const server = http.createServer(async (req, res) => {
       if (hasImage) return sendJson(res, 400, { error: { message: 'image_url is not supported by this model', type: 'invalid_request_error' } });
       if (jsonBody && jsonBody.stream === true) {
         res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+        // Reasoning models stream their chain of thought before the answer.
+        res.write('data: ' + JSON.stringify({ id: 'chatcmpl_mock_stream', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: jsonBody.model || 'mock-text', choices: [{ index: 0, delta: { role: 'assistant', reasoning_content: '先理解画面，' }, finish_reason: null }] }) + '\n\n');
+        await delay(160);
         for (const part of REFINED_PARTS) {
           res.write('data: ' + JSON.stringify({ id: 'chatcmpl_mock_stream', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: jsonBody.model || 'mock-text', choices: [{ index: 0, delta: { content: part }, finish_reason: null }] }) + '\n\n');
           await delay(40);

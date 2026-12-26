@@ -206,11 +206,17 @@ function registerIpc() {
     const onDelta = delta => {
       if (!delta || controller.signal.aborted) return;
       try {
-        if (!sender.isDestroyed()) sender.send('prompt:refineDelta', { requestId, delta });
+        if (!sender.isDestroyed()) sender.send('prompt:refineDelta', { requestId, delta, kind: 'content' });
+      } catch { /* best-effort streaming */ }
+    };
+    const onReasoning = delta => {
+      if (!delta || controller.signal.aborted) return;
+      try {
+        if (!sender.isDestroyed()) sender.send('prompt:refineDelta', { requestId, delta, kind: 'reasoning' });
       } catch { /* best-effort streaming */ }
     };
     try {
-      return await refinePrompt(payload, { signal: controller.signal, onDelta });
+      return await refinePrompt(payload, { signal: controller.signal, onDelta, onReasoning });
     } catch (error) {
       // Cancellation is a normal outcome, not an error dialog.
       if (controller.signal.aborted) return { canceled: true, requestId, mode: payload.mode || 'polish' };
@@ -355,7 +361,7 @@ async function refinePrompt(payload, options = {}) {
     const result = await providers.refinePrompt({
       protocol: profile.protocol, profile, apiKey, modelId, prompt,
       mode: payload.mode, instruction: payload.instruction,
-      onDelta: options.onDelta, signal: options.signal,
+      onDelta: options.onDelta, onReasoning: options.onReasoning, signal: options.signal,
       sources: sources.map(item => ({ buffer: item.buffer, mime: item.mime, name: item.name }))
     });
     return { ...result, profileId: profile.id };

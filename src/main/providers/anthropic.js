@@ -46,7 +46,7 @@ async function listModels(profile, apiKey) {
   return items;
 }
 
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, signal }) {
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, onReasoning, signal }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
   const refineMode = resolveRefineMode(mode, instruction);
@@ -74,6 +74,10 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
     for await (const event of message) {
       if (!event || event.type !== 'content_block_delta') continue;
       const delta = event.delta;
+      if (delta && delta.type === 'thinking_delta' && typeof delta.thinking === 'string' && delta.thinking) {
+        try { if (typeof onReasoning === 'function') onReasoning(delta.thinking); } catch { /* progress is best-effort */ }
+        continue;
+      }
       if (!delta || delta.type !== 'text_delta' || typeof delta.text !== 'string' || !delta.text) continue;
       accumulated += delta.text;
       try { onDelta(delta.text); } catch { /* a listener error must not break the stream */ }

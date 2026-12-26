@@ -119,11 +119,19 @@ function geminiResponseText(response) {
   return parts.filter(part => part && part.text && !part.thought).map(part => part.text).join('');
 }
 
+/** Thinking tokens (Gemini thinking models mark them with `thought: true`). */
+function geminiThoughtText(response) {
+  const candidates = response && Array.isArray(response.candidates) ? response.candidates : [];
+  const candidate = candidates[0];
+  const parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
+  return parts.filter(part => part && part.thought && typeof part.text === 'string' && part.text).map(part => part.text).join('');
+}
+
 /**
  * Prompt optimization with a Gemini text model. Streams token by token when
  * `onDelta` is supplied; accepts an AbortSignal for cancellation otherwise.
  */
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, signal }) {
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, onReasoning, signal }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
   const refineMode = resolveRefineMode(mode, instruction);
@@ -153,6 +161,7 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
   };
 
   let emitted = false;
+  let reasoningEmitted = false;
   let lastResponse = null;
   const attempt = async withImages => {
     const response = await request(buildParts(withImages), streaming);
@@ -163,6 +172,11 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
     let accumulated = '';
     for await (const chunk of response) {
       lastResponse = chunk;
+      const thought = geminiThoughtText(chunk);
+      if (thought) {
+        reasoningEmitted = true;
+        try { if (typeof onReasoning === 'function') onReasoning(thought); } catch { /* progress is best-effort */ }
+      }
       const delta = geminiResponseText(chunk);
       if (!delta) continue;
       emitted = true;
@@ -177,7 +191,7 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
     cleaned = await attempt(sourceList.length > 0);
   } catch (error) {
     const status = Number(error && (error.status ?? error.statusCode ?? error.code));
-    if (!sourceList.length || emitted || (status !== 400 && status !== 422)) throw error;
+    if (!sourceList.length || emitted || reasoningEmitted || (status !== 400 && status !== 422)) throw error;
     cleaned = await attempt(false);
   }
   if (!cleaned) {

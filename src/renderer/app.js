@@ -1371,6 +1371,7 @@
   const MAX_PROMPT_CHARS = 1000;
   const PROMPT_MODES = ['polish', 'enrich', 'concise', 'english', 'custom'];
   const PROMPT_MODE_STORAGE_KEY = 'huijing.promptMode';
+  let promptLabTimer = null;
 
   function promptLabModel() {
     const assistant = state.profiles.find(profile => profile.id === state.assistantProfileId);
@@ -1386,6 +1387,52 @@
       if (value && value !== 'custom' && PROMPT_MODES.includes(value)) return value;
     } catch { /* storage may be unavailable */ }
     return 'polish';
+  }
+
+  function stopPromptLabTimer() {
+    if (promptLabTimer) {
+      clearInterval(promptLabTimer);
+      promptLabTimer = null;
+    }
+  }
+
+  function formatPromptLabElapsed(startedAt) {
+    const started = Number(startedAt) || Date.now();
+    return `${Math.max(0, Math.floor((Date.now() - started) / 1000))}s`;
+  }
+
+  function startPromptLabTimer() {
+    stopPromptLabTimer();
+    promptLabTimer = setInterval(() => {
+      const lab = state.promptLab;
+      if (!lab || !lab.loading) {
+        stopPromptLabTimer();
+        return;
+      }
+      const elapsed = $('#promptLabElapsed');
+      if (elapsed) {
+        elapsed.hidden = false;
+        elapsed.textContent = formatPromptLabElapsed(lab.startedAt);
+      }
+    }, 500);
+  }
+
+  function promptLabStatusText(lab) {
+    if (lab.loading) {
+      if (lab.phase === 'thinking') return '模型正在思考…';
+      if (lab.phase === 'streaming') return '正在生成优化结果…';
+      return '正在优化提示词…';
+    }
+    if (lab.error) return '本次优化没有成功，可以重试或换一种方式。';
+    const result = String(lab.result || '');
+    if (result.trim()) {
+      if (result.length > MAX_PROMPT_CHARS) return '优化结果超过 1000 字，暂时不能写入；请改用「精简提纯」，或手动复制需要的部分。';
+      const combined = `${lab.original.trimEnd()}\n\n${result.trim()}`;
+      if (combined.length > MAX_PROMPT_CHARS) return '优化完成；原文加上结果超过 1000 字，只能「替换原文」或手动精简。';
+      return '优化完成，确认后写入提示词。';
+    }
+    if (lab.mode === 'custom' && !lab.instruction.trim()) return '填写你的要求后，点「重新生成」。';
+    return '选择一个优化方式开始。';
   }
 
   function openPromptLab() {
@@ -1413,7 +1460,10 @@
       error: '',
       loading: false,
       requestId: null,
-      refCount: state.sources.length
+      refCount: state.sources.length,
+      startedAt: 0,
+      thinkingChars: 0,
+      phase: 'connecting'
     };
     $('#promptLabInstruction').value = '';
     renderPromptLab();
@@ -1428,6 +1478,7 @@
   function closePromptLab(options = {}) {
     const lab = state.promptLab;
     if (!lab) return;
+    stopPromptLabTimer();
     if (lab.loading && lab.requestId) {
       try { api.cancelRefine(lab.requestId).catch(() => {}); } catch { /* ignore */ }
     }
@@ -1469,7 +1520,9 @@
     $('#promptLabResultCount').textContent = `${result.length} / ${MAX_PROMPT_CHARS}`;
     const empty = $('#promptLabEmpty');
     empty.hidden = !!result || !!lab.error;
-    empty.textContent = loading ? '正在等待模型返回结果…' : '还没有结果。';
+    empty.textContent = loading
+      ? (lab.phase === 'thinking' ? '模型正在思考，稍后会返回优化结果…' : '正在等待模型返回结果…')
+      : '还没有结果。';
     const errorEl = $('#promptLabError');
     errorEl.hidden = !lab.error;
     errorEl.textContent = lab.error || '';
@@ -1481,22 +1534,19 @@
     $('#promptLabRetryBtn').disabled = loading || !customReady;
     $('#promptLabApplyBtn').disabled = !canApply;
     $('#promptLabAppendBtn').disabled = !canAppend;
-    let status;
-    if (loading) status = '正在优化提示词…';
-    else if (lab.error) status = '本次优化没有成功，可以重试或换一种方式。';
-    else if (result.trim()) {
-      if (tooLong) status = '优化结果超过 1000 字，暂时不能写入；请改用「精简提纯」，或手动复制需要的部分。';
-      else if (!canAppend) status = '优化完成；原文加上结果超过 1000 字，只能「替换原文」或手动精简。';
-      else status = '优化完成，确认后写入提示词。';
-    } else if (lab.mode === 'custom' && !lab.instruction.trim()) status = '填写你的要求后，点「重新生成」。';
-    else status = '选择一个优化方式开始。';
-    $('#promptLabStatus').textContent = status;
+    $('#promptLabStatus').textContent = promptLabStatusText(lab);
+    const elapsed = $('#promptLabElapsed');
+    if (elapsed) {
+      elapsed.hidden = !loading || !lab.startedAt;
+      elapsed.textContent = loading && lab.startedAt ? formatPromptLabElapsed(lab.startedAt) : '';
+    }
   }
 
   function setPromptLabMode(mode) {
     const lab = state.promptLab;
     if (!lab || !PROMPT_MODES.includes(mode)) return;
     if (lab.mode === mode) return;
+    stopPromptLabTimer();
     const requestId = lab.requestId;
     const wasLoading = lab.loading;
     lab.mode = mode;
@@ -1504,6 +1554,9 @@
     lab.error = '';
     lab.requestId = null;
     lab.loading = false;
+    lab.startedAt = 0;
+    lab.thinkingChars = 0;
+    lab.phase = 'connecting';
     if (wasLoading && requestId) {
       try { api.cancelRefine(requestId).catch(() => {}); } catch { /* ignore */ }
     }
@@ -1543,9 +1596,13 @@
     lab.result = '';
     lab.error = '';
     lab.requestId = requestId;
+    lab.startedAt = Date.now();
+    lab.thinkingChars = 0;
+    lab.phase = 'connecting';
     state.refining = true;
     updateBusyUi();
     renderPromptLab();
+    startPromptLabTimer();
     api.refinePrompt({
       requestId,
       profileId: context.assistant.id,
@@ -1556,8 +1613,10 @@
       instruction: lab.mode === 'custom' ? lab.instruction.trim() : ''
     }).then(result => {
       if (state.promptLab !== lab || lab.requestId !== requestId) return;
+      stopPromptLabTimer();
       lab.loading = false;
       lab.requestId = null;
+      lab.phase = 'done';
       if (result && result.canceled) {
         lab.result = '';
       } else {
@@ -1569,8 +1628,10 @@
       renderPromptLab();
     }).catch(error => {
       if (state.promptLab !== lab || lab.requestId !== requestId) return;
+      stopPromptLabTimer();
       lab.loading = false;
       lab.requestId = null;
+      lab.phase = 'error';
       lab.error = (error && error.message) || '提示词润色失败，请重试。';
       state.refining = false;
       updateBusyUi();
@@ -1583,6 +1644,25 @@
     if (!lab || !payload || lab.requestId !== payload.requestId) return;
     const delta = typeof payload.delta === 'string' ? payload.delta : '';
     if (!delta) return;
+    if (payload.kind === 'reasoning') {
+      lab.thinkingChars = (lab.thinkingChars || 0) + delta.length;
+      if (!lab.result && lab.phase !== 'thinking') {
+        lab.phase = 'thinking';
+        const statusEl = $('#promptLabStatus');
+        if (statusEl) statusEl.textContent = promptLabStatusText(lab);
+        const empty = $('#promptLabEmpty');
+        if (empty) {
+          empty.hidden = false;
+          empty.textContent = '模型正在思考，稍后会返回优化结果…';
+        }
+      }
+      return;
+    }
+    if (lab.phase !== 'streaming') {
+      lab.phase = 'streaming';
+      const statusEl = $('#promptLabStatus');
+      if (statusEl) statusEl.textContent = promptLabStatusText(lab);
+    }
     lab.result = (lab.result || '') + delta;
     const resultEl = $('#promptLabResult');
     if (!resultEl) return;

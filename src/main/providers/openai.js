@@ -202,13 +202,11 @@ function messageText(response) {
   return '';
 }
 
-/** Text delta from a Chat Completions streaming chunk (string or content parts). */
-function streamDeltaText(chunk) {
-  const choice = chunk && Array.isArray(chunk.choices) ? chunk.choices[0] : null;
-  const delta = choice && choice.delta ? choice.delta.content : '';
-  if (typeof delta === 'string') return delta;
-  if (Array.isArray(delta)) {
-    return delta.map(part => {
+/** Normalise a Chat Completions delta field: a string or an array of text parts. */
+function deltaValueText(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value.map(part => {
       if (typeof part === 'string') return part;
       if (part && typeof part.text === 'string') return part.text;
       if (part && typeof part.content === 'string') return part.content;
@@ -219,13 +217,28 @@ function streamDeltaText(chunk) {
 }
 
 /**
+ * Reasoning models (DeepSeek-V4.1-Flash and other OpenAI-compatible thinking
+ * models) stream their chain of thought in `reasoning_content` (some relays
+ * use `reasoning`) before they send the actual `content`. Both are returned
+ * so the UI can show that the model is thinking instead of looking frozen.
+ */
+function streamDeltaParts(chunk) {
+  const choice = chunk && Array.isArray(chunk.choices) ? chunk.choices[0] : null;
+  const delta = choice && choice.delta ? choice.delta : {};
+  return {
+    content: deltaValueText(delta.content),
+    reasoning: deltaValueText(delta.reasoning_content) || deltaValueText(delta.reasoning)
+  };
+}
+
+/**
  * Prompt optimization through the OpenAI-compatible Chat Completions API.
  * This covers OpenAI, DeepSeek and the many OpenAI-compatible relays.
  *
  * When `onDelta` is supplied the request streams token by token; otherwise it
  * uses the original non-streaming call. `signal` aborts either form.
  */
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, signal }) {
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, onReasoning, signal }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
   const refineMode = resolveRefineMode(mode, instruction);
@@ -256,12 +269,17 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
   }, signal ? { signal } : undefined);
 
   let emitted = false;
+  let reasoningEmitted = false;
   const attempt = async withImage => {
     const response = await request(withImage);
     if (!streaming) return cleanRefinedText(messageText(response));
     let accumulated = '';
     for await (const chunk of response) {
-      const delta = streamDeltaText(chunk);
+      const { content: delta, reasoning } = streamDeltaParts(chunk);
+      if (reasoning) {
+        reasoningEmitted = true;
+        try { if (typeof onReasoning === 'function') onReasoning(reasoning); } catch { /* progress is best-effort */ }
+      }
       if (!delta) continue;
       emitted = true;
       accumulated += delta;
@@ -278,7 +296,7 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
     // parts. Fall back to a text-only refinement instead of failing outright —
     // but never replay a request that already streamed partial output.
     const status = Number(error && (error.status ?? error.statusCode ?? error.code));
-    if (!sourceList.length || emitted || (status !== 400 && status !== 422)) throw error;
+    if (!sourceList.length || emitted || reasoningEmitted || (status !== 400 && status !== 422)) throw error;
     cleaned = await attempt(false);
   }
   if (!cleaned) throw new UserError('提示词模型没有返回可用的提示词，请重试。');

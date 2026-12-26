@@ -256,7 +256,7 @@ def make_sidebar(icon):
     draw.text((x, 266 * S), "@", font=f_author, fill=(255, 255, 255, 255))
     x += draw.textlength("@", font=f_author)
     draw.text((x, 265 * S), "爆小鹿", font=f_author_cn, fill=(255, 255, 255, 255))
-    draw.text((21 * S, 294 * S), "v1.2.0  ·  IMAGE STUDIO", font=f_ver, fill=(146, 165, 214, 155))
+    draw.text((21 * S, 294 * S), "v1.2.1  ·  IMAGE STUDIO", font=f_ver, fill=(146, 165, 214, 155))
 
     final = img.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
     final.save(BUILD / "installerSidebar.bmp", format="BMP")

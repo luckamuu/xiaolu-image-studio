@@ -211,6 +211,20 @@
 .promptlab-statuswrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .promptlab-status-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #b7c1d3; transition: background .15s ease; }
 .promptlab-status { min-width: 0; color: #7f8ba2; font-size: 10.8px; line-height: 1.45; }
+.promptlab-elapsed {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #eef2fb;
+  color: #5f73a8;
+  font-size: 9.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
 .promptlab-modal[data-state="loading"] .promptlab-status-dot { background: #5673f2; box-shadow: 0 0 0 3px rgba(86, 115, 242, .13); animation: promptlab-pulse 1s ease-in-out infinite; }
 .promptlab-modal[data-state="loading"] .promptlab-status { color: #4a60ad; }
 .promptlab-modal[data-state="done"] .promptlab-status-dot { background: #13a77c; box-shadow: 0 0 0 3px rgba(19, 167, 124, .12); }
