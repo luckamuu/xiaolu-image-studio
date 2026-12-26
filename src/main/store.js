@@ -16,7 +16,7 @@ const PROVIDER_BASE = {
 const DEEPSEEK_BASE = 'https://api.deepseek.com';
 const PRESET_LABEL = {
   openai: 'OpenAI', gemini: 'Google Gemini', anthropic: 'Anthropic Claude',
-  deepseek: 'DeepSeek', proxy: '自定义中转站'
+  deepseek: 'DeepSeek', proxy: '自定义代理'
 };
 const PRESET_PROTOCOL = { openai: 'openai', gemini: 'gemini', anthropic: 'anthropic', deepseek: 'openai' };
 
@@ -371,9 +371,12 @@ class Store {
 
     const stamp = nowIso();
     const existing = this.getRawProfile(id);
+    const displayName = preset === 'proxy'
+      ? (String(raw.name || '').replace(/\s+/g, ' ').trim().slice(0, 40) || PRESET_LABEL[preset] || PROVIDER_LABEL[protocol])
+      : (PRESET_LABEL[preset] || PROVIDER_LABEL[protocol]);
     return {
       id, role, protocol, preset,
-      name: PRESET_LABEL[preset] || PROVIDER_LABEL[protocol],
+      name: displayName,
       baseUrl, apiKeyEnc, models, selectedModel,
       createdAt: existing && existing.createdAt ? existing.createdAt : stamp,
       updatedAt: stamp

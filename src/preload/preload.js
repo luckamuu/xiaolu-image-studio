@@ -32,6 +32,7 @@ ipcRenderer.on('update:status', (_event, state) => {
 
 contextBridge.exposeInMainWorld('huijing', {
   getState: () => invoke('app:getState'),
+  getProviderPresets: () => invoke('providers:getPresets'),
   testConnection: draft => invoke('profiles:testConnection', draft),
   saveProfile: draft => invoke('profiles:save', draft),
   saveModelSettings: payload => invoke('settings:saveSlots', payload),

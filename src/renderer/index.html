@@ -340,13 +340,23 @@
           <span class="ms-badge ms-badge-required">必填</span>
         </header>
         <div class="ms-role-body" id="imageBody">
+          <div class="ms-field ms-preset-field">
+            <span class="ms-label" id="imagePresetLabel">服务商</span>
+            <div class="ms-presets" id="imagePresets" role="group" aria-labelledby="imagePresetLabel"></div>
+          </div>
+          <div class="ms-field ms-proxy-only" id="imageProxyNameField" hidden>
+            <label class="ms-label" for="imageProxyNameInput">代理名称（可选）</label>
+            <div class="ms-url-shell">
+              <input id="imageProxyNameInput" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="例如：我的中转站">
+            </div>
+          </div>
           <div class="ms-field">
             <label class="ms-label" for="imageBaseUrlInput">请求地址 Base URL</label>
             <div class="ms-url-shell">
               <input id="imageBaseUrlInput" type="text" spellcheck="false" autocomplete="off" placeholder="https://…">
             </div>
           </div>
-          <div class="ms-field">
+          <div class="ms-field" id="imageProtocolField">
             <label class="ms-label" for="imageProtocolSelect">接口格式</label>
             <div class="ms-select-shell">
               <select id="imageProtocolSelect" class="ms-select"></select>
@@ -407,13 +417,23 @@
           </label>
         </header>
         <div class="ms-role-body" id="promptBody">
+          <div class="ms-field ms-preset-field">
+            <span class="ms-label" id="promptPresetLabel">服务商</span>
+            <div class="ms-presets" id="promptPresets" role="group" aria-labelledby="promptPresetLabel"></div>
+          </div>
+          <div class="ms-field ms-proxy-only" id="promptProxyNameField" hidden>
+            <label class="ms-label" for="promptProxyNameInput">代理名称（可选）</label>
+            <div class="ms-url-shell">
+              <input id="promptProxyNameInput" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="例如：我的中转站">
+            </div>
+          </div>
           <div class="ms-field">
             <label class="ms-label" for="promptBaseUrlInput">请求地址 Base URL</label>
             <div class="ms-url-shell">
               <input id="promptBaseUrlInput" type="text" spellcheck="false" autocomplete="off" placeholder="https://…">
             </div>
           </div>
-          <div class="ms-field">
+          <div class="ms-field" id="promptProtocolField">
             <label class="ms-label" for="promptProtocolSelect">接口格式</label>
             <div class="ms-select-shell">
               <select id="promptProtocolSelect" class="ms-select"></select>

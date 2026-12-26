@@ -16,6 +16,7 @@ const crypto = require('crypto');
 
 const providers = require('./providers');
 const { createUpdateController } = require('./updater');
+const { getProviderPresets } = require('./provider-presets');
 const { friendlyError, UserError, sanitizeText } = require('./providers/common');
 const { normalizeModel, sanitizeParams, validateBaseUrl } = require('./capabilities');
 const { Store, safeName, mimeFromName, extOf, PROVIDER_LABEL, padSeq } = require('./store');
@@ -90,6 +91,7 @@ function registerIpc() {
   };
 
   handle('app:getState', async () => publicState());
+  handle('providers:getPresets', async () => getProviderPresets());
 
   handle('profiles:testConnection', async (_event, draft) => {
     if (!draft || typeof draft !== 'object') throw new UserError('连接信息不完整。');

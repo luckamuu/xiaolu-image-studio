@@ -4,10 +4,10 @@
   <h1>Xiaolu Huijing · AI Image Studio</h1>
   <p>A local AI image workspace of your own: text-to-image, reference-guided editing, versioned edits, a grouped gallery, and a four-language interface.</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.2-3b82f6?style=flat-square" alt="release v1.2.2" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.3.0-3b82f6?style=flat-square" alt="release v1.3.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-28%20passed-22c55e?style=flat-square" alt="28 tests passed" />
+    <img src="https://img.shields.io/badge/tests-31%20passed-22c55e?style=flat-square" alt="31 tests passed" />
     <img src="https://img.shields.io/badge/UI-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="English / 简体中文 / 繁體中文 / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
 
 **[⬇️ Download the latest installer from Releases](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- Current version: **v1.2.2** (Windows 10 / 11 · x64)
-- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.2.2-x64.exe`
+- Current version: **v1.3.0** (Windows 10 / 11 · x64)
+- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.3.0-x64.exe`
 - Run the installer and choose an install folder. It creates Desktop and Start Menu shortcuts named “小鹿绘境”.
 - Bring your own API key. The app ships with no credits or built-in keys.
 - The installer is **not code-signed**, so Windows SmartScreen may show “Unknown publisher”. Choose “More info → Run anyway” if you trust it. The SHA-256 is listed on the corresponding Release page for verification.
@@ -53,7 +53,7 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
 - 🖼️ **Multiple reference images**: add several PNG / JPG / WebP files at once (≤ 15 MB each). They are numbered “Reference 1 / Reference 2…”. You can write “use Reference 2 to modify Reference 1” in the prompt; references are matched in list order.
 - 🗂️ **Local gallery**: switch between “Create | Gallery” in the top bar. Left sidebar holds groups (All works / Ungrouped / My groups); the right side is a work grid with search, new group, rename, dissolve, delete group, multi-select move, select-all delete, and drag-and-drop onto a group. Click a work to load it back into Create.
 - 🌐 **Four-language UI**: switch **简体中文 / 繁體中文 / English / 日本語** from the globe menu at the top right. The choice is saved locally and survives restarts. Main UI, model settings, gallery, dialogs, tooltips and dynamic status messages follow the language; prompts you write are not translated.
-- ⚙️ **Dual model settings**: just two cards — “Image model (required)” and “Prompt model (optional)”: **Base URL → API format → API Key → Load models → select model → Save & use**. Manual model IDs and an “Supports editing” switch for image models live in Advanced settings.
+- ⚙️ **Dual model settings + provider presets**: just two cards — “Image model (required)” and “Prompt model (optional)”. **Built-in provider presets**: OpenAI / Google Gemini / Anthropic Claude / DeepSeek fill in the official Base URL, protocol and common models; **Load models** still fetches the models your account actually exposes. **Custom proxy** is a separate user-configurable option with its own name, Base URL, protocol and models. Manual model IDs and an “Supports editing” switch for image models live in Advanced settings.
 - 🧩 **Multiple APIs**: image models support **OpenAI-compatible / Gemini**; prompt models additionally support **Claude / Anthropic**. DeepSeek and similar text models use the OpenAI-compatible protocol.
 - ✨ **Prompt optimization**: stream a rewrite from a separate prompt model (OpenAI-compatible, Claude or Gemini). Five styles: **Conservative polish, Add visual detail, Tighten & condense, English prompt, My own instructions**. A dialog compares the original with the result; apply it with **Replace original** or **Append to original**, **Regenerate**, cancel mid-stream, or **Undo refinement** after applying. Reference images are passed to vision-capable prompt models.
 - 📐 **Image parameters**: 1K/2K/4K, quality, output format, image count and random seed, shown according to model capabilities. Preset aspect ratios plus custom `width : height` (1–999); the app maps custom ratios to supported sizes.
@@ -143,7 +143,7 @@ Requires **Windows + Node.js ≥ 22.12 + pnpm 10+**.
 ```powershell
 pnpm install
 pnpm start        # run Electron in development
-pnpm test         # prompt modes / streaming / updater state tests (28 passing)
+pnpm test         # prompt modes / streaming / updater state / provider presets (31 passing)
 pnpm dist         # build the x64 NSIS installer into release/
 pnpm dist:dir     # build release/win-unpacked/ only
 pnpm dist:publish # build and publish to GitHub Releases (requires GH_TOKEN)
@@ -173,12 +173,19 @@ release/                  build output (gitignored)
 
 ### Local verification
 
-- `pnpm test`: 28 tests covering OpenAI / Gemini / Anthropic adapters, multiple reference images, custom aspect ratios, five prompt modes with instruction validation, streaming optimization on all three protocols, the updater state machine, and not leaking keys in errors.
+- `pnpm test`: 31 tests covering OpenAI / Gemini / Anthropic adapters, multiple reference images, custom aspect ratios, five prompt modes with instruction validation, streaming optimization on all three protocols, the updater state machine, provider presets with normalized model lists, and not leaking keys in errors.
 - Real Electron integration (local official-format mock server): model settings save/load, text-to-image, continue editing, multiple references, uploading references, 401 errors, manual models, prompt optimization (streaming, mode switching, custom instructions, replace, append, undo, cancel), the update card and persistence across restart.
 - Gallery E2E (isolated copy): search, create group, rename, multi-select move, drag-to-group, delete group + file cleanup, dissolve, select-all delete, empty state and same-group version switching.
 - UI languages: switching and persistence for 简体 / 繁體 / English / 日本語; scans of main UI, model settings, gallery and dialogs found no untranslated text/attributes in English.
 
-## Highlights in v1.2.2
+## Highlights in v1.3.0
+
+- Model settings now has **provider presets**: image models can pick OpenAI / Google Gemini / Custom proxy; prompt models can pick OpenAI / Google Gemini / Anthropic Claude / DeepSeek / Custom proxy.
+- Built-in providers automatically fill their official Base URL, protocol and a curated model list (GPT Image 2.6, Gemini 3 Pro Image, Claude Sonnet, DeepSeek Chat and more) — no need to click Load models first. Load models still verifies the connection and fetches the account's real model list.
+- **Custom proxy** is a separate user-configurable option: name it (shown in the main UI), set its Base URL and protocol, then load models or add a model ID manually.
+- Tests grew from 28 to 31: provider presets and normalized model lists.
+
+### Highlights in v1.2.2
 
 - Prompt optimization now starts **only when you ask**: clicking Refine opens the dialog without calling the model; choose a style and click **Start optimizing** to send the request.
 - Switching optimization styles clears the old result and waits for you to click Start optimizing again — it never sends a request automatically.

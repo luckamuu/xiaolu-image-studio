@@ -334,3 +334,35 @@
   background: #f0584c;
   box-shadow: 0 0 0 2px #fff;
 }
+
+/* ============ Model settings: provider presets ============ */
+.ms-preset-field .ms-label { display: block; margin-bottom: 7px; }
+.ms-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #dce4ef;
+  border-radius: 9px;
+  background: #fbfcff;
+  color: #5f6d86;
+  font-size: 10.8px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.ms-preset-chip:hover:not(:disabled) { border-color: #bdcdf4; background: #f4f8ff; color: #3c54c3; }
+.ms-preset-chip.is-active {
+  border-color: #8ea5fb;
+  background: #eef3ff;
+  color: #2e48c1;
+  box-shadow: inset 0 0 0 1px rgba(67, 100, 247, .07);
+}
+.ms-preset-chip.is-custom { border-style: dashed; }
+.ms-preset-chip.is-custom.is-active { border-style: solid; }
+.ms-preset-chip:disabled { opacity: .5; cursor: default; }
+.ms-url-shell input[readonly] { background: #f7f9fd; color: #68758f; cursor: default; }
+.ms-proxy-only[hidden] { display: none !important; }

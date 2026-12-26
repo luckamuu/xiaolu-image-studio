@@ -50,6 +50,7 @@
 
   const state = {
     app: null,
+    providerPresets: [],
     profiles: [],
     mainProfileId: null,
     assistantProfileId: null,
@@ -1714,23 +1715,58 @@
   /* ============================================================
      Model settings modal (two roles: image + prompt)
      ============================================================ */
+  function providerPresetsFor(role) {
+    return (state.providerPresets || []).filter(preset => Array.isArray(preset.roles) && preset.roles.includes(role));
+  }
+
+  function providerPresetById(role, id) {
+    return providerPresetsFor(role).find(preset => preset.id === id) || null;
+  }
+
+  function presetModelList(preset, role) {
+    if (!preset || !preset.models || !Array.isArray(preset.models[role])) return [];
+    return deepClone(preset.models[role]);
+  }
+
+  function preferredModelId(models) {
+    const preferred = (models || []).find(model => model.recommended) || (models || [])[0] || null;
+    return preferred ? preferred.id : null;
+  }
+
   function draftFromProfile(role, profile) {
     if (!profile) {
+      const preferredPresetId = role === 'image' ? 'gemini' : 'deepseek';
+      const preset = providerPresetById(role, preferredPresetId) || providerPresetsFor(role)[0] || null;
+      const models = presetModelList(preset, role);
       return {
-        role, sourceId: null, sourceProfile: null,
-        protocol: role === 'prompt' ? 'openai' : 'gemini', baseUrl: '',
-        apiKey: '', hasKey: false, models: [], selectedModel: null, showKey: false,
+        role, sourceId: null, sourceProfile: null, preset: preset ? preset.id : 'proxy', proxyName: '',
+        protocol: preset ? preset.protocol : (role === 'prompt' ? 'openai' : 'gemini'),
+        baseUrl: preset ? preset.baseUrl : '',
+        apiKey: '', hasKey: false, models, selectedModel: preferredModelId(models),
+        modelsFromPreset: models.length > 0, showKey: false,
         loading: false, requestSeq: 0, error: null, notice: null,
         advancedOpen: false, manualId: '', manualSupportsEdit: true, enabled: true
       };
     }
-    const models = (profile.models || []).filter(model => role === 'prompt' ? model.kind === 'text' : model.kind === 'image');
-    const selectedModel = models.some(model => model.id === profile.selectedModel) ? profile.selectedModel : null;
+    const presetId = profile.preset || 'proxy';
+    let models = (profile.models || []).filter(model => role === 'prompt' ? model.kind === 'text' : model.kind === 'image');
+    let modelsFromPreset = false;
+    let selectedModel = models.some(model => model.id === profile.selectedModel) ? profile.selectedModel : null;
+    if (!models.length) {
+      const curated = presetModelList(providerPresetById(role, presetId), role);
+      if (curated.length) {
+        models = curated;
+        modelsFromPreset = true;
+        selectedModel = preferredModelId(curated);
+      }
+    }
+    const proxyName = presetId === 'proxy' && profile.name && profile.name !== '自定义中转站' && profile.name !== '自定义代理'
+      ? profile.name : '';
     return {
-      role, sourceId: profile.id, sourceProfile: deepClone(profile),
+      role, sourceId: profile.id, sourceProfile: deepClone(profile), preset: presetId, proxyName,
       protocol: profile.protocol,
       baseUrl: profile.baseUrl || '',
-      apiKey: '', hasKey: !!profile.hasKey, models, selectedModel, showKey: false,
+      apiKey: '', hasKey: !!profile.hasKey, models, selectedModel, modelsFromPreset, showKey: false,
       loading: false, requestSeq: 0, error: null, notice: null,
       advancedOpen: false, manualId: '', manualSupportsEdit: true, enabled: true
     };
@@ -1760,6 +1796,40 @@
     draft.hasKey = false;
     draft.models = [];
     draft.selectedModel = null;
+    draft.modelsFromPreset = false;
+    draft.manualId = '';
+    draft.error = null;
+    draft.notice = null;
+    draft.requestSeq = (Number(draft.requestSeq) || 0) + 1;
+    renderCard(role);
+    updateSaveButtonState();
+  }
+
+  /**
+   * Swap the provider preset: built-in providers get their official Base URL +
+   * protocol and a curated model list; "自定义代理" starts blank for the user
+   * to name and configure. Nothing is sent to the network here.
+   */
+  function selectPreset(role, presetId) {
+    const modal = state.modal;
+    const draft = modal && modal[role];
+    if (!modal || !draft || draft.loading || modal.saving) return;
+    if (role === 'prompt' && !draft.enabled) return;
+    if (draft.preset === presetId) return;
+    const preset = providerPresetById(role, presetId);
+    if (!preset) return;
+    draft.preset = preset.id;
+    draft.protocol = preset.protocol;
+    draft.baseUrl = preset.baseUrl || '';
+    draft.proxyName = '';
+    draft.sourceId = null;
+    draft.sourceProfile = null;
+    draft.hasKey = false;
+    draft.apiKey = '';
+    draft.showKey = false;
+    draft.models = presetModelList(preset, role);
+    draft.modelsFromPreset = draft.models.length > 0;
+    draft.selectedModel = preferredModelId(draft.models);
     draft.manualId = '';
     draft.error = null;
     draft.notice = null;
@@ -1786,13 +1856,13 @@
     } else if (draft.notice) {
       tone = draft.notice.tone === 'ok' ? 'is-ok' : draft.notice.tone === 'warn' ? 'is-warn' : '';
       text = draft.notice.text;
+    } else if (!anyKey(draft)) {
+      text = '未填写 API Key';
     } else if (draft.selectedModel) {
       tone = 'is-ok';
       text = `已加载 ${draft.models.length} 个模型 · 已选择 ${draft.selectedModel}`;
-    } else if (anyKey(draft)) {
-      text = '已填写 API Key · 点击「加载模型」';
     } else {
-      text = '未填写 API Key';
+      text = '已填写 API Key · 点击「加载模型」';
     }
     box.className = 'ms-status' + (tone ? ' ' + tone : '');
     textEl.textContent = text;
@@ -1806,6 +1876,19 @@
     const card = $('#' + role + 'Card');
     const body = $('#' + role + 'Body');
     const locked = !!draft.loading || !!(modal && modal.saving);
+    const promptOff = promptRole && !draft.enabled;
+    const customPreset = draft.preset === 'proxy';
+
+    const presetsWrap = $('#' + role + 'Presets');
+    presetsWrap.innerHTML = providerPresetsFor(role).map(preset => {
+      const active = preset.id === draft.preset;
+      return `<button class="ms-preset-chip${active ? ' is-active' : ''}${preset.custom ? ' is-custom' : ''}" type="button" data-preset="${escapeHTML(preset.id)}" aria-pressed="${active}" ${locked || promptOff ? 'disabled' : ''}>${escapeHTML(preset.label)}</button>`;
+    }).join('');
+    $('#' + role + 'ProtocolField').hidden = !customPreset;
+    $('#' + role + 'ProxyNameField').hidden = !customPreset;
+    const proxyNameInput = $('#' + role + 'ProxyNameInput');
+    proxyNameInput.value = draft.proxyName || '';
+    proxyNameInput.disabled = locked || promptOff || !customPreset;
 
     if (promptRole) {
       card.classList.toggle('is-off', !draft.enabled);
@@ -1835,7 +1918,7 @@
     const loadBtn = $('#' + role + 'LoadBtn');
     loadBtn.classList.toggle('is-loading', draft.loading);
     loadBtn.disabled = locked || (promptRole && !draft.enabled);
-    $('#' + role + 'LoadText').textContent = draft.loading ? '加载中…' : draft.models.length ? '重新加载' : '加载模型';
+    $('#' + role + 'LoadText').textContent = draft.loading ? '加载中…' : (draft.models.length && !draft.modelsFromPreset ? '重新加载' : '加载模型');
 
     const selected = draft.models.find(model => model.id === draft.selectedModel) || null;
     const hint = $('#' + role + 'ModelHint');
@@ -1858,6 +1941,7 @@
 
     const baseInput = $('#' + role + 'BaseUrlInput');
     baseInput.value = draft.baseUrl;
+    baseInput.readOnly = !customPreset;
     baseInput.disabled = locked || (promptRole && !draft.enabled);
 
     const protocolSelect = $('#' + role + 'ProtocolSelect');
@@ -1973,15 +2057,21 @@
       if (state.modal !== modal || modal[role] !== draft || draft.requestSeq !== seq) return;
       draft.loading = false;
       const models = Array.isArray(result && result.models) ? result.models : [];
-      draft.models = models;
-      if (!draft.selectedModel || !models.some(model => model.id === draft.selectedModel)) {
-        const preferred = models.find(model => model.recommended) || models[0] || null;
-        draft.selectedModel = preferred ? preferred.id : null;
-      }
       if (models.length) {
+        draft.models = models;
+        draft.modelsFromPreset = false;
+        if (!draft.selectedModel || !models.some(model => model.id === draft.selectedModel)) {
+          draft.selectedModel = preferredModelId(models);
+        }
         draft.notice = { tone: 'ok', text: `连接正常 · 已加载 ${models.length} 个模型` };
         showToast(role === 'image' ? `连接正常，已加载 ${models.length} 个图片模型。` : `连接正常，已加载 ${models.length} 个提示词模型。`);
+      } else if (draft.modelsFromPreset && draft.models.length) {
+        // Many relays do not implement /models. Keep the curated preset list usable.
+        draft.notice = { tone: 'warn', text: '接口没有返回模型列表，继续使用预设模型；也可以手动添加模型 ID。' };
       } else {
+        draft.models = [];
+        draft.selectedModel = null;
+        draft.modelsFromPreset = false;
         draft.notice = {
           tone: 'warn',
           text: role === 'image'
@@ -2022,6 +2112,7 @@
       if (existing >= 0) draft.models[existing] = model; else draft.models.push(model);
       draft.models.sort((a, b) => (Number(b.recommended) - Number(a.recommended)) || String(a.id).localeCompare(String(b.id)));
       draft.selectedModel = model.id;
+      draft.modelsFromPreset = false;
       draft.manualId = '';
       draft.error = null;
       draft.notice = { tone: 'ok', text: `已手动添加模型：${model.id}` };
@@ -2082,6 +2173,8 @@
     }
 
     const toSlot = draft => ({
+      preset: draft.preset,
+      name: draft.preset === 'proxy' ? (String(draft.proxyName || '').trim().slice(0, 40) || undefined) : undefined,
       protocol: draft.protocol,
       baseUrl: String(draft.baseUrl || '').trim(),
       models: draft.models,
@@ -2650,6 +2743,14 @@
       [$('#' + role + 'BaseUrlInput'), $('#' + role + 'ApiKeyInput')].forEach(input => input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); loadModels(role); }
       }));
+      $('#' + role + 'Presets').addEventListener('click', event => {
+        const chip = event.target.closest('[data-preset]');
+        if (chip && !chip.disabled) selectPreset(role, chip.dataset.preset);
+      });
+      $('#' + role + 'ProxyNameInput').addEventListener('input', event => {
+        const draft = currentModal(role);
+        if (draft) draft.proxyName = event.target.value.slice(0, 40);
+      });
     }
     bindRoleEvents('image');
     bindRoleEvents('prompt');
@@ -2714,6 +2815,10 @@
   async function boot() {
     try {
       const data = await api.getState();
+      try {
+        const presets = await api.getProviderPresets();
+        if (Array.isArray(presets)) state.providerPresets = presets;
+      } catch { /* presets are additive; the manual settings still work */ }
       applyBackendState(data, { resetPrompt: true });
       renderAll();
       renderView();

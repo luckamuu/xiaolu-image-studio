@@ -4,10 +4,10 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.2-3b82f6?style=flat-square" alt="release v1.2.2" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.3.0-3b82f6?style=flat-square" alt="release v1.3.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-28%20passed-22c55e?style=flat-square" alt="28 tests passed" />
+    <img src="https://img.shields.io/badge/tests-31%20passed-22c55e?style=flat-square" alt="31 tests passed" />
     <img src="https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20English%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="简体中文 / 繁體中文 / English / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.2.2**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.2.2-x64.exe`
+- 当前版本：**v1.3.0**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.3.0-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -53,7 +53,7 @@
 - 🖼️ **多参考图**：一次可添加多张 PNG / JPG / WebP（单张 ≤ 15 MB），编号为「参考图一 / 参考图二…」；提示词里可写「参考图二修改图一」，按列表顺序对应。
 - 🗂️ **本地图库**：顶栏「创作 | 图库」切换。左侧分组（全部作品 / 未分组 / 我的分组），右侧作品网格；支持搜索、新建分组、重命名、解散、整组删除、多选移动、全选删除，也可以把作品卡片拖到左侧分组。点任意作品回到创作页载入。
 - 🌐 **四语言界面**：右上角地球下拉可切换 **简体中文 / 繁體中文 / English / 日本語**；选择保存在本机，重启后保留。主界面、模型设置、图库、弹窗、按钮提示和动态状态都会跟随切换；用户写的提示词不会被自动翻译。
-- ⚙️ **双模型设置**：只保留「图片模型（必填）」和「提示词模型（可选）」两张卡片：**Base URL → 接口格式 → API Key → 加载模型 → 选择模型 → 保存并使用**。支持手动填写模型 ID；图片模型可设置「支持改图」。
+- ⚙️ **双模型设置 + 服务商预设**：只保留「图片模型（必填）」和「提示词模型（可选）」两张卡片。**预设常见服务商**：OpenAI / Google Gemini / Anthropic Claude / DeepSeek，选中自动填入官方 Base URL 与常见模型；仍可点「加载模型」拉取账号实际可用列表。**自定义代理**是独立的自定义入口：可填代理名称、Base URL、接口格式与模型。支持手动填写模型 ID；图片模型可设置「支持改图」。
 - 🧩 **多接口**：图片模型支持 **OpenAI 兼容 / Gemini**；提示词模型额外支持 **Claude / Anthropic**。DeepSeek 等文本模型走 OpenAI 兼容接口。
 - ✨ **提示词优化**：使用独立的提示词模型（OpenAI 兼容、Claude、Gemini）流式改写提示词。5 种方式：**保守润色、细节扩写、精简提纯、英文提示词、按我的要求**；弹窗左右对照原文与结果，确认后可选「替换原文」或「追加到原文」，支持「重新生成」、取消与「撤销润色」。润色时会带上参考图供视觉模型理解。
 - 📐 **画面参数**：按模型能力显示 1K/2K/4K、画质、输出格式、生成数量、随机种子等；支持预设比例，也支持自定义 `宽 : 高`（1–999，由模型/应用换算成对应尺寸）。
@@ -143,7 +143,7 @@
 ```powershell
 pnpm install
 pnpm start        # 开发模式启动 Electron
-pnpm test         # 提示词模式/流式接口/更新状态机测试（当前 28 项全过）
+pnpm test         # 提示词模式/流式接口/更新状态机/服务商预设测试（当前 31 项全过）
 pnpm dist         # 打包 x64 NSIS 安装包到 release/
 pnpm dist:dir     # 只生成 release/win-unpacked/
 pnpm dist:publish # 打包并发布到 GitHub Releases（需要 GH_TOKEN）
@@ -173,12 +173,19 @@ release/                  打包输出（已 gitignore）
 
 ### 本地测试
 
-- `pnpm test`：28 项测试，覆盖 OpenAI / Gemini / Anthropic 适配、多参考图、自定义比例、提示词 5 种模式与指令校验、三协议流式优化、更新状态机与错误信息不泄露 Key。
+- `pnpm test`：31 项测试，覆盖 OpenAI / Gemini / Anthropic 适配、多参考图、自定义比例、提示词 5 种模式与指令校验、三协议流式优化、更新状态机、服务商预设与模型归一化，以及错误信息不泄露 Key。
 - 另做过真实 Electron 联调（本地官方格式 mock server）：模型设置保存/读取、文生图、继续修改、多参考图、上传参考图、401 错误、手动模型、提示词优化（流式/模式切换/自定义要求/替换/追加/撤销/取消）、更新卡片与重启持久化。
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.2.2
+## 版本亮点 · v1.3.0
+
+- 模型设置新增「服务商」预设：图片模型可选 OpenAI / Google Gemini / 自定义代理；提示词模型可选 OpenAI / Google Gemini / Anthropic Claude / DeepSeek / 自定义代理。
+- 内置服务商自动带出官方 Base URL、接口协议和常见模型列表（GPT Image 2.6 / Gemini 3 Pro Image / Claude Sonnet / DeepSeek Chat 等），不用先点「加载模型」；也可以点「加载模型」验证连接并拉取账号实际可用列表。
+- 「自定义代理」改成独立的自定义入口：可填代理名称（显示在主界面）、Base URL、接口格式，加载模型或手动添加模型 ID。
+- 测试从 28 项增至 31 项：新增服务商预设与模型归一化测试。
+
+### v1.2.2 亮点
 
 - 提示词优化改为**手动开始**：点「润色」只打开优化弹窗，不再自动请求模型；选好优化方式后点「**开始优化**」才会开始。
 - 切换优化方式不会自动发送请求，只会清空旧结果并等待你再次点击「开始优化」。
