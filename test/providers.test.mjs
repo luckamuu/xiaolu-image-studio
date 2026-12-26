@@ -487,6 +487,12 @@ test('prompt modes: dedicated system prompts, custom instruction, validation and
   assert.match(reviseMode.systemPrompt, /「修订」步骤/);
   const followupMode = resolveRefineMode('agent-followup', '');
   assert.match(followupMode.systemPrompt, /「按要求修改」步骤/);
+  for (const id of ['agent-plan', 'agent-draft', 'agent-check', 'agent-revise', 'agent-followup']) {
+    const stagePrompt = resolveRefineMode(id, '').systemPrompt;
+    assert.match(stagePrompt, /图像生成 \/ 图像编辑模型/, id + ' must know the prompt is for image generation');
+  }
+  assert.match(draftMode.systemPrompt, /用户会把你的输出直接交给图像生成/);
+  assert.match(draftMode.systemPrompt, /不是聊天问题/);
 });
 
 test('OpenAI-compatible: prompt optimization streams deltas and honours the selected mode', async () => {

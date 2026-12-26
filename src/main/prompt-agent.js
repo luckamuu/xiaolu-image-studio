@@ -123,7 +123,7 @@ function formatSpec(spec) {
 }
 
 function buildPlanInput({ original, goal, instruction, answers, referenceCount, skipQuestions }) {
-  const parts = ['【原始提示词】', original, '', '【优化目标】', goal];
+  const parts = ['【原始提示词（这是用户用来生图的描述）】', original, '', '【优化目标】', goal];
   if (instruction) parts.push('', '【用户补充的优化要求】', instruction);
   parts.push('', '【参考图】', referenceCount > 0
     ? `已附带 ${referenceCount} 张参考图，按参考图一、参考图二…的顺序提供。仅用它们理解原文写到的对象，不要把图里原文没写的细节写进清单。`
@@ -135,7 +135,7 @@ function buildPlanInput({ original, goal, instruction, answers, referenceCount, 
 
 function buildDraftInput({ original, goal, instruction, spec, answers, skipQuestions, referenceCount }) {
   const parts = [
-    '【原始提示词】', original, '',
+    '【原始提示词（这是用户用来生图的描述）】', original, '',
     '【优化目标】', goal, '',
     '【保真清单】', formatSpec(spec)
   ];
@@ -149,7 +149,7 @@ function buildDraftInput({ original, goal, instruction, spec, answers, skipQuest
 
 function buildFollowupInput({ original, goal, instruction, spec, previousResult, followUp, answers, referenceCount }) {
   const parts = [
-    '【原始提示词】', original, '',
+    '【原始提示词（这是用户用来生图的描述）】', original, '',
     '【优化目标】', goal
   ];
   if (instruction) parts.push('', '【用户补充的优化要求】', instruction);
@@ -162,7 +162,7 @@ function buildFollowupInput({ original, goal, instruction, spec, previousResult,
 
 function buildReviseInput({ original, goal, instruction, spec, answers, skipQuestions, previousResult, followUp, draft, issues, referenceCount }) {
   const parts = [
-    '【原始提示词】', original, '',
+    '【原始提示词（这是用户用来生图的描述）】', original, '',
     '【优化目标】', goal, '',
     '【保真清单】', formatSpec(spec)
   ];
@@ -180,7 +180,7 @@ function buildReviseInput({ original, goal, instruction, spec, answers, skipQues
 
 function buildCheckInput({ original, goal, instruction, spec, answers, skipQuestions, previousResult, followUp, draft, referenceCount }) {
   const parts = [
-    '【原始提示词】', original, '',
+    '【原始提示词（这是用户用来生图的描述）】', original, '',
     '【优化目标】', goal, '',
     '【保真清单】', formatSpec(spec)
   ];

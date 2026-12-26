@@ -4,7 +4,7 @@
   <h1>小鹿絵境 · AI Image Studio</h1>
   <p>自分だけのローカル AI 画像制作ワークスペース。テキストからの画像生成、参考画像を使った編集、バージョン管理、グループ分けできるギャラリー、4 言語のインターフェースをひとつに。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-3b82f6?style=flat-square" alt="release v1.5.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.2-3b82f6?style=flat-square" alt="release v1.5.2" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-39%20passed-22c55e?style=flat-square" alt="39 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ Releases から最新版インストーラーをダウンロード](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 現在のバージョン：**v1.5.1**（Windows 10 / 11 · x64）
-- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.5.1-x64.exe`
+- 現在のバージョン：**v1.5.2**（Windows 10 / 11 · x64）
+- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.5.2-x64.exe`
 - インストーラーを実行し、インストール先を選択します。完了するとデスクトップとスタートメニューに「小鹿绘境」のショートカットが作成されます。
 - API Key はご自身で用意してください。クレジットや組み込みの Key は含まれていません。
 - インストーラーは**コード署名されていません**。Windows SmartScreen で「発行元不明」と表示されることがあります。信頼できる場合は「詳細情報 → 実行」を選んでください。対応する Release ページに SHA-256 を記載しています。
@@ -178,7 +178,12 @@ release/                  ビルド出力（gitignore 対象）
 - ギャラリー E2E（隔離コピー）：検索、グループ作成、名前変更、複数選択移動、ドラッグでの分類、グループ削除とファイル整理、解散、すべて選択して削除、空状態、同グループのバージョン切り替え。
 - UI 言語：简体 / 繁體 / English / 日本語 の切り替えと再読み込み後の維持。英語表示でメイン画面、モデル設定、ギャラリー、ダイアログのテキストと属性に翻訳漏れがないことを確認。
 
-## v1.5.1 のハイライト
+## v1.5.2 のハイライト
+
+- 推敲 Agent の 5 つのステージのシステムプロンプトすべてに、元の説明は画像生成 / 画像編集モデルに渡すためのプロンプトであり、出力もそのまま画像生成に使われること、チャットの質問ではないので回答・提案・評価・「最適化の説明」を出してはいけないことを明記しました。
+- 各ステージでモデルに送るユーザー内容も「元のプロンプト（ユーザーが画像生成に使う説明）」という見出しに変更しました。
+
+### v1.5.1 のハイライト
 
 - 生成中の画面を刷新：以前の結果やサンプル画像を暗くぼかす表示と、暗いローディングカードを廃止しました。空状態と同じ明るいドット背景＋白いガラス調の進捗カードに変わり、進捗・経過時間・現在のプロンプトを表示します。
 - 生成中は以前の結果やサンプル画像を隠し、上のチップと下の説明を「生成中 / 最初の作品を制作中」に変更します。「最初の作品を待っています / サンプルプレビュー」の古い文言は表示しません。

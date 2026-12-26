@@ -4,7 +4,7 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.1-3b82f6?style=flat-square" alt="release v1.5.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.2-3b82f6?style=flat-square" alt="release v1.5.2" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-39%20passed-22c55e?style=flat-square" alt="39 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.5.1**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.5.1-x64.exe`
+- 当前版本：**v1.5.2**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.5.2-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -178,7 +178,12 @@ release/                  打包输出（已 gitignore）
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.5.1
+## 版本亮点 · v1.5.2
+
+- 润色 Agent 的五个阶段系统提示都明确写出：用户原文是交给图像生成 / 图像编辑模型的生图提示词，输出的提示词会被直接用于生图，不是聊天问题或解释请求；不要输出回答、建议、评价或“优化说明”。
+- 每一步发给模型的用户内容也改标为「原始提示词（这是用户用来生图的描述）」。
+
+### v1.5.1 亮点
 
 - 重做生成中界面：不再把旧作品 / 示例画模糊压暗，也不再用深色加载卡；改为与空状态一致的浅色点阵画布 + 白色玻璃进度卡，显示进度、已用时和当前提示词。
 - 生成中隐藏旧作品与示例画，顶栏和底部说明改成「正在生成 / 正在创作第一张作品」，不再显示过时的「等待第一张作品 / 示例预览」。
