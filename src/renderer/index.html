@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="app-extras.css">
 <link rel="stylesheet" href="model-settings.css">
 <link rel="stylesheet" href="gallery.css">
+<link rel="stylesheet" href="prompt-update.css">
 <link rel="stylesheet" href="i18n.css">
 </head>
 <body>
@@ -490,11 +491,100 @@
       <div><dt>版本</dt><dd class="plain" id="aboutVersion">1.0.0</dd></div>
       <div><dt>本地图库</dt><dd id="aboutDataDir">—</dd></div>
     </dl>
+    <div class="update-card" id="updateCard" data-status="idle">
+      <div class="update-card-head">
+        <div class="update-card-copy">
+          <strong class="update-card-title">应用更新</strong>
+          <span class="update-card-status"><span id="updateStatusText">通过 GitHub Releases 检查新版本</span><span class="update-version-pill" id="updateVersion" hidden></span></span>
+        </div>
+        <button class="btn update-check-btn" id="updateCheckBtn" type="button">检查更新</button>
+      </div>
+      <div class="update-progress" id="updateProgress" hidden>
+        <span class="update-progress-bar" id="updateProgressBar"></span>
+      </div>
+      <div class="update-download-meta" id="updateDownloadMeta" hidden><span id="updatePercent">0%</span><span id="updateBytes"></span></div>
+      <div class="update-notes" id="updateNotes" data-no-i18n hidden></div>
+      <button class="btn btn-primary update-install-btn" id="updateInstallBtn" type="button" hidden>下载并安装</button>
+      <label class="update-auto-check" for="updateAutoCheck">
+        <input type="checkbox" id="updateAutoCheck" checked>
+        <span class="update-auto-copy"><span>启动时自动检查更新</span><em>只访问 GitHub Releases，不发送提示词或图片</em></span>
+      </label>
+    </div>
     <div class="about-actions">
       <button class="btn btn-primary" id="aboutOpenFolderBtn" type="button">打开图库文件夹</button>
       <button class="btn btn-ghost" id="aboutCloseBtn" type="button">关闭</button>
     </div>
     <p class="about-footnote">生图请求只发送到你配置的 API 地址。提示词模型只负责润色提示词，不用于生成图片。</p>
+  </section>
+</div>
+
+<!-- ============ Prompt optimization modal ============ -->
+<div class="modal-layer" id="promptLabModal" aria-hidden="true">
+  <div class="modal-backdrop" data-promptlab-close></div>
+  <section class="promptlab-modal" role="dialog" aria-modal="true" aria-labelledby="promptLabTitle" aria-describedby="promptLabDesc" tabindex="-1">
+    <header class="promptlab-head">
+      <div class="promptlab-heading">
+        <span class="promptlab-mark" aria-hidden="true"><svg class="icon"><use href="#i-spark"/></svg></span>
+        <div class="promptlab-heading-copy">
+          <h2 id="promptLabTitle">优化提示词</h2>
+          <p id="promptLabDesc">先选一个优化方向；结果只会预览，确认后才会写入提示词。</p>
+        </div>
+      </div>
+      <button class="modal-close" id="promptLabCloseBtn" type="button" aria-label="关闭优化提示词"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="promptlab-body">
+      <div class="promptlab-modes" role="tablist" aria-label="优化方式">
+        <button class="promptlab-mode is-active" type="button" role="tab" aria-selected="true" data-prompt-mode="polish">
+          <span class="promptlab-mode-name">保守润色</span>
+          <span class="promptlab-mode-desc">只让表达更清楚，不改画面</span>
+        </button>
+        <button class="promptlab-mode" type="button" role="tab" aria-selected="false" data-prompt-mode="enrich">
+          <span class="promptlab-mode-name">细节扩写</span>
+          <span class="promptlab-mode-desc">补全主体、光线、构图与质感</span>
+        </button>
+        <button class="promptlab-mode" type="button" role="tab" aria-selected="false" data-prompt-mode="concise">
+          <span class="promptlab-mode-name">精简提纯</span>
+          <span class="promptlab-mode-desc">去掉重复与空话，更短更直接</span>
+        </button>
+        <button class="promptlab-mode" type="button" role="tab" aria-selected="false" data-prompt-mode="english">
+          <span class="promptlab-mode-name">英文提示词</span>
+          <span class="promptlab-mode-desc">翻译并优化成自然的英文提示词</span>
+        </button>
+        <button class="promptlab-mode" type="button" role="tab" aria-selected="false" data-prompt-mode="custom">
+          <span class="promptlab-mode-name">按我的要求</span>
+          <span class="promptlab-mode-desc">自定义改写方向</span>
+        </button>
+      </div>
+      <div class="promptlab-custom" id="promptLabCustom" hidden>
+        <div class="promptlab-custom-label"><label for="promptLabInstruction">你的优化要求</label><span id="promptLabInstructionCount">0 / 200</span></div>
+        <input id="promptLabInstruction" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="例如：更有电影感，保留人物不变，画面更干净">
+      </div>
+      <p class="promptlab-refnote" id="promptLabRefNote" hidden></p>
+      <div class="promptlab-grid">
+        <section class="promptlab-pane promptlab-original" aria-labelledby="promptLabOriginalTitle">
+          <header class="promptlab-pane-head"><span class="promptlab-pane-title" id="promptLabOriginalTitle">原始提示词</span><span class="promptlab-count" id="promptLabOriginalCount">0 / 1000</span></header>
+          <div class="promptlab-text" id="promptLabOriginal" data-no-i18n tabindex="0"></div>
+        </section>
+        <section class="promptlab-pane promptlab-result" aria-labelledby="promptLabResultTitle">
+          <header class="promptlab-pane-head"><span class="promptlab-pane-title" id="promptLabResultTitle">优化结果</span><span class="promptlab-count" id="promptLabResultCount">0 / 1000</span></header>
+          <div class="promptlab-text" id="promptLabResult" data-no-i18n tabindex="0" aria-live="polite"></div>
+          <div class="promptlab-empty" id="promptLabEmpty">还没有结果。</div>
+          <div class="promptlab-error" id="promptLabError" role="alert" hidden></div>
+        </section>
+      </div>
+    </div>
+    <footer class="promptlab-foot">
+      <div class="promptlab-statuswrap">
+        <span class="promptlab-status-dot" id="promptLabStatusDot"></span>
+        <span class="promptlab-status" id="promptLabStatus" role="status"></span>
+      </div>
+      <div class="promptlab-actions">
+        <button class="btn promptlab-ghost-btn" id="promptLabCancelBtn" type="button">取消</button>
+        <button class="btn promptlab-ghost-btn" id="promptLabRetryBtn" type="button">重新生成</button>
+        <button class="btn promptlab-ghost-btn" id="promptLabAppendBtn" type="button" disabled>追加到原文</button>
+        <button class="btn btn-primary" id="promptLabApplyBtn" type="button" disabled>替换原文</button>
+      </div>
+    </footer>
   </section>
 </div>
 

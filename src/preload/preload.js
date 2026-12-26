@@ -16,6 +16,20 @@ ipcRenderer.on('generation:progress', (_event, payload) => {
   }
 });
 
+const refineDeltaListeners = new Set();
+ipcRenderer.on('prompt:refineDelta', (_event, payload) => {
+  for (const listener of Array.from(refineDeltaListeners)) {
+    try { listener(payload); } catch { /* a listener error must not break others */ }
+  }
+});
+
+const updateListeners = new Set();
+ipcRenderer.on('update:status', (_event, state) => {
+  for (const listener of Array.from(updateListeners)) {
+    try { listener(state); } catch { /* a listener error must not break others */ }
+  }
+});
+
 contextBridge.exposeInMainWorld('huijing', {
   getState: () => invoke('app:getState'),
   testConnection: draft => invoke('profiles:testConnection', draft),
@@ -34,10 +48,26 @@ contextBridge.exposeInMainWorld('huijing', {
   deleteGroup: (id, deleteRecords = false) => invoke('library:deleteGroup', { id, deleteRecords }),
   generate: payload => invoke('library:generate', payload),
   refinePrompt: payload => invoke('prompt:refine', payload),
+  cancelRefine: requestId => invoke('prompt:cancelRefine', { requestId }),
   onProgress: callback => {
     if (typeof callback !== 'function') return () => {};
     progressListeners.add(callback);
     return () => progressListeners.delete(callback);
+  },
+  onRefineDelta: callback => {
+    if (typeof callback !== 'function') return () => {};
+    refineDeltaListeners.add(callback);
+    return () => refineDeltaListeners.delete(callback);
+  },
+  updateGetState: () => invoke('update:getState'),
+  updateCheck: () => invoke('update:check'),
+  updateDownload: () => invoke('update:download'),
+  updateInstall: () => invoke('update:install'),
+  setAutoCheckUpdates: enabled => invoke('settings:setAutoCheck', { enabled: !!enabled }),
+  onUpdateStatus: callback => {
+    if (typeof callback !== 'function') return () => {};
+    updateListeners.add(callback);
+    return () => updateListeners.delete(callback);
   },
   assetUrl: file => 'hj-media://asset/' + encodeURIComponent(String(file || ''))
 });

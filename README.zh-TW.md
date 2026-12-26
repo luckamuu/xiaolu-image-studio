@@ -4,10 +4,10 @@
   <h1>小鹿繪境 · Xiaolu Huijing Image Studio</h1>
   <p>一個屬於你的本地 AI 圖像創作工作臺：文生圖、帶圖改圖、繼續修改、版本分組圖庫，四語言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.3-3b82f6?style=flat-square" alt="release v1.1.3" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.0-3b82f6?style=flat-square" alt="release v1.2.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-18%20passed-22c55e?style=flat-square" alt="18 tests passed" />
+    <img src="https://img.shields.io/badge/tests-28%20passed-22c55e?style=flat-square" alt="28 tests passed" />
     <img src="https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20English%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="簡體中文 / 繁體中文 / English / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下載最新版安裝包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 當前版本：**v1.1.3**（Windows 10 / 11 · x64）
-- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.1.3-x64.exe`
+- 當前版本：**v1.2.0**（Windows 10 / 11 · x64）
+- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.2.0-x64.exe`
 - 雙擊安裝，選擇安裝目錄；安裝完成後會創建桌面和開始菜單快捷方式（「小鹿繪境」）。
 - 需要自己的 API Key，軟件不附帶任何額度或內置 Key。
 - 當前安裝包**未配置代碼簽名證書**；Windows SmartScreen 可能提示「未知發佈者」，可點「更多信息 → 仍要運行」。安裝包 SHA-256 會寫在對應 Release 的說明裡，可自行校驗。
@@ -55,10 +55,11 @@
 - 🌐 **四語言界面**：右上角地球下拉可切換 **簡體中文 / 繁體中文 / English / 日本語**；選擇保存在本機，重啟後保留。主界面、模型設置、圖庫、彈窗、按鈕提示和動態狀態都會跟隨切換；用戶寫的提示詞不會被自動翻譯。
 - ⚙️ **雙模型設置**：只保留「圖片模型（必填）」和「提示詞模型（可選）」兩張卡片：**Base URL → 接口格式 → API Key → 加載模型 → 選擇模型 → 保存並使用**。支持手動填寫模型 ID；圖片模型可設置「支持改圖」。
 - 🧩 **多接口**：圖片模型支持 **OpenAI 兼容 / Gemini**；提示詞模型額外支持 **Claude / Anthropic**。DeepSeek 等文本模型走 OpenAI 兼容接口。
-- ✨ **提示詞潤色**：使用獨立的提示詞模型（OpenAI 兼容、Claude、Gemini）對當前提示詞做保守潤色；保留原意，不擅自添加風格/構圖/畫幅；可「撤銷潤色」。
+- ✨ **提示詞優化**：使用獨立的提示詞模型（OpenAI 兼容、Claude、Gemini）流式改寫提示詞。5 種方式：**保守潤色、細節擴寫、精簡提純、英文提示詞、按我的要求**；彈窗左右對照原文與結果，確認後可選「替換原文」或「追加到原文」，支持「重新生成」、取消與「撤銷潤色」。潤色時會帶上參考圖供視覺模型理解。
 - 📐 **畫面參數**：按模型能力顯示 1K/2K/4K、畫質、輸出格式、生成數量、隨機種子等；支持預設比例，也支持自定義 `寬 : 高`（1–999，由模型/應用換算成對應尺寸）。
 - 🖥️ **結果操作**：對比原圖、導出下載、同一作品組內的版本 `‹ ›` 切換；生成過程有預計進度和預計耗時（僅估算）。
-- 🔐 **數據留在本機**：圖片、提示詞、參數、版本關係和生成耗時保存在本地；API Key 經 Electron `safeStorage`（Windows DPAPI）加密保存，界面不回顯已保存的 Key；應用沒有遙測，也不會把請求發到未配置的地址。
+- 🔄 **GitHub Releases 應用內更新**：在「關於」裡點「檢查更新」，發現新版本後可下載並重啟安裝；安裝版啟動時會自動檢查（可在「關於」關閉）。更新只訪問 GitHub Releases，不傳送提示詞或圖片。
+- 🔐 **數據留在本機**：圖片、提示詞、參數、版本關係和生成耗時保存在本地；API Key 經 Electron `safeStorage`（Windows DPAPI）加密保存，界面不回顯已保存的 Key；應用沒有遙測。除向 GitHub Releases 檢查更新外，只有你配置的 Base URL 會收到提示詞、參考圖和生成/潤色請求。
 
 ## 快速開始
 
@@ -80,8 +81,9 @@
    - 點 **繼續修改** 把該結果設為修改來源，改提示詞後再生成；
    - 點 **對比原圖** 查看第一張參考圖，點 **下載** 導出圖片。
 7. 頂欄切到 **圖庫** 管理作品：搜索、多選「移動到…」、刪除、新建/重命名/刪除分組、把卡片拖到左側分組。點擊卡片會回創作頁並載入該作品。
-8. 想潤色提示詞：點提示詞區域右上角的 **潤色**；不滿意可點 **撤銷潤色**。
+8. 想優化提示詞：點提示詞區域右上角的 **潤色**，選一種優化方式（保守潤色 / 細節擴寫 / 精簡提純 / 英文提示詞 / 按我的要求），預覽後點 **替換原文** 或 **追加到原文**；可 **重新生成**，套用後可點 **撤銷潤色** 恢復原文。
 9. 界面語言在右上角地球圖標切換：簡體中文 / 繁體中文 / English / 日本語。
+10. 升級：點右上角 **?** 打開「關於」→ **檢查更新**；安裝版啟動時也會自動檢查 GitHub Releases。
 
 ## Base URL 怎麼填
 
@@ -123,14 +125,14 @@
 - **English**
 - **日本語**
 
-界面語言只翻譯應用界面文案，不會翻譯你寫的提示詞、作品名稱或圖片裡的文字。提示詞潤色仍按提示詞本身的語言進行保守潤色；需要英文/日文輸出提示詞時，直接在提示詞裡寫明即可。
+界面語言只翻譯應用界面文案，不會翻譯你寫的提示詞、作品名稱或圖片裡的文字。提示詞優化預設保持用戶原文的語言；要得到英文提示詞，請選擇「英文提示詞」優化方式。
 
 ## 數據、安全與隱私
 
 - API Key 只在 Electron 主進程處理，通過 `safeStorage`（Windows 上由系統 DPAPI 保護）加密後寫入 `%APPDATA%\小鹿繪境\settings.json`；渲染頁面（界面）不保存也不回顯已保存的 Key。
 - 生成圖片由主進程接收並保存到本地 `%APPDATA%\小鹿繪境\assets`；縮略圖和圖庫關係也保存在本地。
 - 界面通過只讀自定義協議 `hj-media://asset/...` 從本地圖庫加載圖片；渲染進程啟用了上下文隔離、沙箱和 CSP，未開啟 Node 集成。
-- 沒有遙測。只有你在「模型設置」裡填寫的 Base URL 會收到提示詞、參考圖和生成/潤色請求；API Key 不會寫入日誌。
+- 沒有遙測。應用只會為檢查更新訪問 GitHub Releases（可在「關於」關閉自動檢查），且不傳送提示詞或圖片；除此之外，只有你在「模型設置」裡填寫的 Base URL 會收到提示詞、參考圖和生成/潤色請求。API Key 不會寫入日誌。
 - 刪除作品/分組前會二次確認；刪除作品會清理未被其它記錄引用的圖片和縮略圖。仍被保留作品作為參考圖使用的文件不會被誤刪。
 - 提示詞和圖片可能包含敏感內容，項目和作者不會上傳你的圖庫；請自行備份 `%APPDATA%\小鹿繪境`。
 
@@ -141,9 +143,10 @@
 ```powershell
 pnpm install
 pnpm start        # 開發模式啟動 Electron
-pnpm test         # Provider 能力/接口模擬測試（當前 18 項全過）
+pnpm test         # 提示詞模式/流式接口/更新狀態機測試（當前 28 項全過）
 pnpm dist         # 打包 x64 NSIS 安裝包到 release/
 pnpm dist:dir     # 只生成 release/win-unpacked/
+pnpm dist:publish # 打包並發佈到 GitHub Releases（需要 GH_TOKEN）
 ```
 
 構建使用 Electron 45.8.2 與 electron-builder 26.18.0。國內網絡下可以在運行前設置 `ELECTRON_MIRROR`、`electron_config_cache`、`ELECTRON_BUILDER_BINARIES_MIRROR` 使用鏡像。
@@ -153,10 +156,13 @@ pnpm dist:dir     # 只生成 release/win-unpacked/
 ```text
 src/main/                 Electron 主進程、本地存儲、API 適配層
   providers/              OpenAI / Gemini / Anthropic 官方 SDK 封裝
+  prompt-modes.js         5 種提示詞優化模式與 System Prompt
+  updater.js              GitHub Releases 更新狀態機（electron-updater）
 src/preload/              contextBridge 安全橋接
 src/renderer/             界面（HTML / CSS / JS）
   i18n.js / i18n.css      四語言界面語言包與切換
   gallery.css             圖庫頁樣式
+  prompt-update.css       提示詞優化彈窗與更新卡片樣式
   assets/                 應用圖標
 build/                    程序圖標、安裝器美術資源與獨立卸載器源碼
 test/                     Provider 測試、mock server 與演示圖
@@ -167,26 +173,30 @@ release/                  打包輸出（已 gitignore）
 
 ### 本地測試
 
-- `pnpm test`：18 項 provider/capability 測試，覆蓋 OpenAI / Gemini / Anthropic 適配、多參考圖、自定義比例、提示詞潤色與錯誤信息不洩露 Key。
-- 另做過真實 Electron 聯調（本地官方格式 mock server）：模型設置保存/讀取、文生圖、繼續修改、多參考圖、上傳參考圖、401 錯誤、手動模型、提示詞潤色、導入導出與重啟持久化。
+- `pnpm test`：28 項測試，覆蓋 OpenAI / Gemini / Anthropic 適配、多參考圖、自定義比例、提示詞 5 種模式與指令校驗、三協議流式優化、更新狀態機與錯誤信息不洩露 Key。
+- 另做過真實 Electron 聯調（本地官方格式 mock server）：模型設置保存/讀取、文生圖、繼續修改、多參考圖、上傳參考圖、401 錯誤、手動模型、提示詞優化（流式/模式切換/自定義要求/替換/追加/撤銷/取消）、更新卡片與重啟持久化。
 - 圖庫 E2E（臨時副本）：搜索、建組、重命名、多選移動、拖拽歸類、整組刪除 + 文件清理、解散、全選刪除、空狀態、同組版本切換。
 - 界面語言：簡體 / 繁體 / English / 日本語 切換與刷新保持；英文模式掃描主界面、模型設置、圖庫和彈窗的文案及屬性無漏翻。
 
-## 版本亮點 · v1.1.3
+## 版本亮點 · v1.2.0
 
-- 全新「雙模型」模型設置：圖片模型 + 可選提示詞模型；Base URL、接口格式、API Key、加載模型、手動模型 ID。
-- 多參考圖（最多 8 張，可排序/移除）、自定義畫面比例、提示詞潤色與撤銷潤色。
-- 頂欄「創作 | 圖庫」：本地作品分組、搜索、多選移動/刪除、拖拽歸類、同組版本切換。
-- 簡體中文 / 繁體中文 / English / 日本語 四語言界面。
-- 本地圖庫升級為帶 `groups` 的分組結構；舊圖庫記錄進入「未分組」，自動保留歷史記錄。
-- 修復刪除與分組後的編號：全庫作品序號/標題連續重排為 1…N；介面顯示的版本號 `vN` 改為**按組內順序計算**（未分組作品沿用全庫序號）。圖庫清空後重新從 v1 /「作品 01」開始；「繼續修改」的來源標籤也跟隨目前組內版本。
-- GPT Image 2 系列模型現在支援 1K / 2K / 4K 解析度選擇，並按官方比例尺寸表傳送 `size`（例如 16:9 4K = 3840×2160，3:2 4K = 3520×2336）。
+- **提示詞優化升級**：保守潤色 / 細節擴寫 / 精簡提純 / 英文提示詞 / 按我的要求 五種模式，各帶獨立 System Prompt；支持自定義要求（≤200 字）。
+- 優化結果**流式輸出**，彈窗左右對照「原始提示詞 / 優化結果」；可 **替換原文**、**追加到原文**、**重新生成**，取消即中斷請求；套用後仍可「撤銷潤色」。帶參考圖時會一併交給視覺模型理解。
+- **GitHub Releases 應用內更新**：關於彈窗可檢查更新、下載進度、重啟並安裝；啟動時自動檢查可在「關於」關閉。更新走 electron-updater + GitHub Releases 的 `latest.yml`。
+- 測試從 18 項增至 28 項：新增提示詞模式、三協議流式輸出、更新狀態機測試。
+- 繼承 v1.1.3 的 1K/2K/4K、按官方比例尺寸表傳送 `size`、組內版本號與連續編號修復。
+
+### v1.1.3 回顧
+
+- GPT Image 2 系列模型支援 1K / 2K / 4K 解析度選擇，並按官方比例尺寸表傳送 `size`（例如 16:9 4K = 3840×2160，3:2 4K = 3520×2336）。
+- 雙模型設置、多參考圖、自定義比例、分組圖庫、四語言界面。
 
 ## 已知限制
 
 - 需要自備可用的 API Key 與兼容接口；不附帶額度、代理或內置 Key。
 - 不同中轉站對官方接口的兼容程度不同；不兼容的模型可在「高級設置」手動添加，或換官方接口。
-- 當前沒有自動更新、蒙版局部重繪、擴圖、放大、取消正在進行的遠程請求等高級能力。
+- 當前沒有蒙版局部重繪、擴圖、放大等高級能力；圖片生成請求仍不可中途取消（提示詞優化可取消）。
+- 從 v1.1.3 或更早版本首次升級到 v1.2.0 需要手動安裝一次；從 v1.2.0 起，後續版本才能透過應用內更新取得。發佈新版本時需同時上傳安裝包、`.blockmap` 和 `latest.yml` 到 GitHub Releases。
 - 最多 8 張參考圖；單張上傳 ≤ 15 MB（PNG / JPG / WebP）。
 - 部分由服務端/主進程直接返回的底層錯誤信息仍可能是中文；界面框架、按鈕、狀態和彈窗均已跟隨界面語言。
 - 當前發佈為 Windows x64 安裝包；未提供 macOS / Linux 構建。

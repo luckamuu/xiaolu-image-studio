@@ -2,7 +2,8 @@
 
 const OpenAI = require('openai').default;
 const { toFile } = require('openai');
-const { UserError, REFINE_SYSTEM, cleanRefinedText, toSourceList } = require('./common');
+const { UserError, cleanRefinedText, toSourceList } = require('./common');
+const { resolveRefineMode } = require('../prompt-modes');
 const { normalizeModel, sanitizeParams } = require('../capabilities');
 
 // GPT Image 2 family accepts flexible WIDTHxHEIGHT sizes (multiples of 16,
@@ -201,13 +202,34 @@ function messageText(response) {
   return '';
 }
 
+/** Text delta from a Chat Completions streaming chunk (string or content parts). */
+function streamDeltaText(chunk) {
+  const choice = chunk && Array.isArray(chunk.choices) ? chunk.choices[0] : null;
+  const delta = choice && choice.delta ? choice.delta.content : '';
+  if (typeof delta === 'string') return delta;
+  if (Array.isArray(delta)) {
+    return delta.map(part => {
+      if (typeof part === 'string') return part;
+      if (part && typeof part.text === 'string') return part.text;
+      if (part && typeof part.content === 'string') return part.content;
+      return '';
+    }).join('');
+  }
+  return '';
+}
+
 /**
- * Prompt refinement through the OpenAI-compatible Chat Completions API.
+ * Prompt optimization through the OpenAI-compatible Chat Completions API.
  * This covers OpenAI, DeepSeek and the many OpenAI-compatible relays.
+ *
+ * When `onDelta` is supplied the request streams token by token; otherwise it
+ * uses the original non-streaming call. `signal` aborts either form.
  */
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources }) {
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, signal }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
+  const refineMode = resolveRefineMode(mode, instruction);
+  const streaming = typeof onDelta === 'function';
   const client = makeClient(profile, apiKey, 120000);
   const text = String(prompt).trim();
   const sourceList = toSourceList(source, sources);
@@ -225,25 +247,42 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources 
   const request = withImage => client.chat.completions.create({
     model: modelId,
     messages: [
-      { role: 'system', content: REFINE_SYSTEM },
+      { role: 'system', content: refineMode.systemPrompt },
       { role: 'user', content: userContent(withImage) }
     ],
-    temperature: 0.4,
-    max_tokens: 1200
-  });
-  let response;
+    temperature: refineMode.temperature,
+    max_tokens: refineMode.maxTokens,
+    ...(streaming ? { stream: true } : {})
+  }, signal ? { signal } : undefined);
+
+  let emitted = false;
+  const attempt = async withImage => {
+    const response = await request(withImage);
+    if (!streaming) return cleanRefinedText(messageText(response));
+    let accumulated = '';
+    for await (const chunk of response) {
+      const delta = streamDeltaText(chunk);
+      if (!delta) continue;
+      emitted = true;
+      accumulated += delta;
+      try { onDelta(delta); } catch { /* a listener error must not break the stream */ }
+    }
+    return cleanRefinedText(accumulated);
+  };
+
+  let cleaned;
   try {
-    response = await request(sourceList.length > 0);
+    cleaned = await attempt(sourceList.length > 0);
   } catch (error) {
     // Some text-only models (for example DeepSeek's chat models) reject image
-    // parts. Fall back to a text-only refinement instead of failing outright.
+    // parts. Fall back to a text-only refinement instead of failing outright —
+    // but never replay a request that already streamed partial output.
     const status = Number(error && (error.status ?? error.statusCode ?? error.code));
-    if (!sourceList.length || (status !== 400 && status !== 422)) throw error;
-    response = await request(false);
+    if (!sourceList.length || emitted || (status !== 400 && status !== 422)) throw error;
+    cleaned = await attempt(false);
   }
-  const cleaned = cleanRefinedText(messageText(response));
   if (!cleaned) throw new UserError('提示词模型没有返回可用的提示词，请重试。');
-  return { text: cleaned.slice(0, 4000), model: modelId };
+  return { text: cleaned.slice(0, 4000), model: modelId, mode: refineMode.id };
 }
 
 module.exports = { normalizeOpenAIBaseUrl, listModels, generateImage, refinePrompt, readImageResult };

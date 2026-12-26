@@ -94,6 +94,7 @@ function createDefaultSettings() {
     mainProfileId: image.id,
     assistantProfileId: prompt.id,
     profiles: [image, prompt],
+    autoCheckUpdates: true,
     createdAt: nowIso()
   };
 }
@@ -132,6 +133,7 @@ class Store {
 
   normalizeSettings() {
     const s = this.settings;
+    if (typeof s.autoCheckUpdates !== 'boolean') s.autoCheckUpdates = true;
     s.profiles = Array.isArray(s.profiles) ? s.profiles : [];
     // Drop incomplete profiles, repair names / URLs / cached model lists.
     const repaired = [];
@@ -241,8 +243,15 @@ class Store {
       records: this.library.records.map(r => ({ ...r })),
       groups: this.library.groups.map(group => ({ ...group })),
       nextSeq: this.library.nextSeq,
+      autoCheckUpdates: this.settings.autoCheckUpdates !== false,
       dataDir: this.baseDir
     };
+  }
+
+  setAutoCheckUpdates(enabled) {
+    this.settings.autoCheckUpdates = enabled !== false;
+    this.saveSettings();
+    return this.settings.autoCheckUpdates;
   }
 
   decryptKey(profileOrId) {

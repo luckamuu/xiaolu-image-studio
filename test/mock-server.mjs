@@ -16,6 +16,7 @@ const uploadB64 = fs.readFileSync(path.join(fixturesDir, 'upload.png')).toString
 const PORT = Number(process.env.MOCK_PORT || 9901);
 const KEYS = { openai: 'mock-openai-key', gemini: 'mock-gemini-key', anthropic: 'mock-ant-key' };
 const REFINED = '雨夜的海边灯塔，暖金色窗光穿透薄雾，深蓝与青色冷暖对比，电影感构图，细节丰富。';
+const REFINED_PARTS = [REFINED.slice(0, 22), REFINED.slice(22)];
 
 let requests = [];
 let imageCounter = 0;
@@ -109,6 +110,18 @@ const server = http.createServer(async (req, res) => {
       const messages = jsonBody && Array.isArray(jsonBody.messages) ? jsonBody.messages : [];
       const hasImage = messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'));
       if (hasImage) return sendJson(res, 400, { error: { message: 'image_url is not supported by this model', type: 'invalid_request_error' } });
+      if (jsonBody && jsonBody.stream === true) {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+        for (const part of REFINED_PARTS) {
+          res.write('data: ' + JSON.stringify({ id: 'chatcmpl_mock_stream', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: jsonBody.model || 'mock-text', choices: [{ index: 0, delta: { content: part }, finish_reason: null }] }) + '\n\n');
+          await delay(40);
+        }
+        res.write('data: ' + JSON.stringify({ id: 'chatcmpl_mock_stream', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: jsonBody.model || 'mock-text', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + '\n\n');
+        res.write('data: [DONE]\n\n');
+        messageCounter++;
+        res.end();
+        return;
+      }
       await delay(120);
       messageCounter++;
       return sendJson(res, 200, {
@@ -164,6 +177,18 @@ const server = http.createServer(async (req, res) => {
           modelVersion: model
         });
       }
+      if (req.method === 'POST' && /^v1(?:beta)?\/models\/[^:]+:streamGenerateContent$/.test(remainder)) {
+        if (!geminiAuthOk(req, url)) return sendJson(res, 401, { error: { code: 401, message: 'API key not valid. Please pass a valid API key.', status: 'UNAUTHENTICATED' } });
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+        for (const part of REFINED_PARTS) {
+          res.write('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: part }] }, index: 0 }] }) + '\n\n');
+          await delay(40);
+        }
+        res.write('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [] }, finishReason: 'STOP', index: 0 }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 } }) + '\n\n');
+        messageCounter++;
+        res.end();
+        return;
+      }
       return sendJson(res, 404, { error: { code: 404, message: 'not found: ' + p, status: 'NOT_FOUND' } });
     }
 
@@ -179,6 +204,22 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/anthropic/v1/messages' && req.method === 'POST') {
       if (!anthropicAuthOk(req)) return sendJson(res, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+      if (jsonBody && jsonBody.stream === true) {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+        const event = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+        event('message_start', { type: 'message_start', message: { id: 'msg_mock_stream', type: 'message', role: 'assistant', model: jsonBody.model || 'claude-sonnet-latest', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 21, output_tokens: 0 } } });
+        event('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+        for (const part of REFINED_PARTS) {
+          event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: part } });
+          await delay(40);
+        }
+        event('content_block_stop', { type: 'content_block_stop', index: 0 });
+        event('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 36 } });
+        event('message_stop', { type: 'message_stop' });
+        messageCounter++;
+        res.end();
+        return;
+      }
       await delay(280);
       messageCounter++;
       return sendJson(res, 200, {

@@ -1,7 +1,8 @@
 'use strict';
 
 const { GoogleGenAI } = require('@google/genai');
-const { UserError, REFINE_SYSTEM, cleanRefinedText, toSourceList } = require('./common');
+const { UserError, cleanRefinedText, toSourceList } = require('./common');
+const { resolveRefineMode } = require('../prompt-modes');
 const { normalizeModel, sanitizeParams } = require('../capabilities');
 
 /** The official Gemini endpoint defaults to v1beta; accept a base URL that already includes a version. */
@@ -110,41 +111,81 @@ async function generateImage({ profile, apiKey, modelId, prompt, params, source,
   };
 }
 
-/** Prompt refinement with a Gemini text model through generateContent. */
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources }) {
+/** Visible (non-thought) text from a Gemini response or stream chunk. */
+function geminiResponseText(response) {
+  const candidates = response && Array.isArray(response.candidates) ? response.candidates : [];
+  const candidate = candidates[0];
+  const parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
+  return parts.filter(part => part && part.text && !part.thought).map(part => part.text).join('');
+}
+
+/**
+ * Prompt optimization with a Gemini text model. Streams token by token when
+ * `onDelta` is supplied; accepts an AbortSignal for cancellation otherwise.
+ */
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, signal }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
+  const refineMode = resolveRefineMode(mode, instruction);
+  const streaming = typeof onDelta === 'function';
   const client = makeClient(profile, apiKey, 120000);
   const text = String(prompt).trim();
   const sourceList = toSourceList(source, sources);
-  const parts = [];
-  for (const item of sourceList) {
-    parts.push({ inlineData: { mimeType: item.mime || 'image/png', data: item.buffer.toString('base64') } });
-  }
-  parts.push({ text });
-  const call = contentParts => client.models.generateContent({
-    model: modelId,
-    contents: [{ role: 'user', parts: contentParts }],
-    config: { systemInstruction: REFINE_SYSTEM, temperature: 0.4, maxOutputTokens: 1200 }
-  });
-  let response;
+  const buildParts = withImages => {
+    const parts = [];
+    if (withImages) {
+      for (const item of sourceList) {
+        parts.push({ inlineData: { mimeType: item.mime || 'image/png', data: item.buffer.toString('base64') } });
+      }
+    }
+    parts.push({ text });
+    return parts;
+  };
+  const config = {
+    systemInstruction: refineMode.systemPrompt,
+    temperature: refineMode.temperature,
+    maxOutputTokens: refineMode.maxTokens,
+    ...(signal ? { abortSignal: signal } : {})
+  };
+  const request = (parts, stream) => {
+    const body = { model: modelId, contents: [{ role: 'user', parts }], config };
+    return stream ? client.models.generateContentStream(body) : client.models.generateContent(body);
+  };
+
+  let emitted = false;
+  let lastResponse = null;
+  const attempt = async withImages => {
+    const response = await request(buildParts(withImages), streaming);
+    if (!streaming) {
+      lastResponse = response;
+      return cleanRefinedText(geminiResponseText(response));
+    }
+    let accumulated = '';
+    for await (const chunk of response) {
+      lastResponse = chunk;
+      const delta = geminiResponseText(chunk);
+      if (!delta) continue;
+      emitted = true;
+      accumulated += delta;
+      try { onDelta(delta); } catch { /* a listener error must not break the stream */ }
+    }
+    return cleanRefinedText(accumulated);
+  };
+
+  let cleaned;
   try {
-    response = await call(parts);
+    cleaned = await attempt(sourceList.length > 0);
   } catch (error) {
     const status = Number(error && (error.status ?? error.statusCode ?? error.code));
-    if (!sourceList.length || (status !== 400 && status !== 422)) throw error;
-    response = await call([{ text }]);
+    if (!sourceList.length || emitted || (status !== 400 && status !== 422)) throw error;
+    cleaned = await attempt(false);
   }
-  const candidates = response && Array.isArray(response.candidates) ? response.candidates : [];
-  const candidate = candidates[0];
-  const responseParts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
-  const cleaned = cleanRefinedText(responseParts.filter(part => part && part.text && !part.thought).map(part => part.text).join('\n'));
   if (!cleaned) {
-    const blockReason = response && response.promptFeedback && response.promptFeedback.blockReason;
+    const blockReason = lastResponse && lastResponse.promptFeedback && lastResponse.promptFeedback.blockReason;
     if (blockReason) throw new UserError(`请求被模型的安全策略拦截（${blockReason}），请调整提示词或参考图后重试。`);
     throw new UserError('提示词模型没有返回可用的提示词，请重试。');
   }
-  return { text: cleaned.slice(0, 4000), model: modelId };
+  return { text: cleaned.slice(0, 4000), model: modelId, mode: refineMode.id };
 }
 
 module.exports = { normalizeGeminiEndpoint, listModels, generateImage, refinePrompt };

@@ -71,6 +71,9 @@
     progress: { done: 0, total: 1 },
     refining: false,
     refineUndo: null,
+    promptLab: null,
+    update: null,
+    autoCheckUpdates: true,
     modalOpen: false,
     modal: null,
     aboutOpen: false
@@ -196,6 +199,7 @@
     if (Array.isArray(data.profiles)) state.profiles = data.profiles;
     if (Object.prototype.hasOwnProperty.call(data, 'mainProfileId')) state.mainProfileId = data.mainProfileId;
     if (Object.prototype.hasOwnProperty.call(data, 'assistantProfileId')) state.assistantProfileId = data.assistantProfileId;
+    if (Object.prototype.hasOwnProperty.call(data, 'autoCheckUpdates')) state.autoCheckUpdates = data.autoCheckUpdates !== false;
     if (Array.isArray(data.records)) state.records = data.records.slice().sort((a, b) => Number(a.seq) - Number(b.seq));
     if (Array.isArray(data.groups)) state.groups = data.groups;
     if (state.galleryGroupId !== 'all' && state.galleryGroupId !== 'unassigned'
@@ -326,7 +330,7 @@
     const current = $('#promptInput') ? $('#promptInput').value : '';
     const available = !!(state.refineUndo && state.refineUndo.after === current);
     button.hidden = !available;
-    button.disabled = isBusy();
+    button.disabled = isBusy() || !!state.promptLab;
   }
 
   function applyArtRatio(width, height) {
@@ -1145,6 +1149,7 @@
   }
 
   async function generate() {
+    if (state.promptLab) return;
     if (state.generating) return;
     if (state.refining) { showToast('正在润色提示词，请稍候。'); return; }
     const profile = mainProfile();
@@ -1360,46 +1365,264 @@
     }
   }
 
-  async function refinePrompt() {
-    if (isBusy()) return;
+  /* ============================================================
+     Prompt optimization (prompt lab)
+     ============================================================ */
+  const MAX_PROMPT_CHARS = 1000;
+  const PROMPT_MODES = ['polish', 'enrich', 'concise', 'english', 'custom'];
+  const PROMPT_MODE_STORAGE_KEY = 'huijing.promptMode';
+
+  function promptLabModel() {
+    const assistant = state.profiles.find(profile => profile.id === state.assistantProfileId);
+    const model = assistant && Array.isArray(assistant.models)
+      ? assistant.models.find(item => item.id === assistant.selectedModel && item.kind === 'text') : null;
+    if (!assistant || !assistant.hasKey || !model) return null;
+    return { assistant, model };
+  }
+
+  function savedPromptMode() {
+    try {
+      const value = localStorage.getItem(PROMPT_MODE_STORAGE_KEY);
+      if (value && value !== 'custom' && PROMPT_MODES.includes(value)) return value;
+    } catch { /* storage may be unavailable */ }
+    return 'polish';
+  }
+
+  function openPromptLab() {
+    if (isBusy() || state.promptLab) return;
     const prompt = $('#promptInput').value.trim();
     if (!prompt) {
       showToast('先写下画面或修改想法，再使用润色。');
       $('#promptInput').focus();
       return;
     }
-    const assistant = state.profiles.find(profile => profile.id === state.assistantProfileId);
-    const assistantModel = assistant && Array.isArray(assistant.models)
-      ? assistant.models.find(model => model.id === assistant.selectedModel && model.kind === 'text') : null;
-    if (!assistant || !assistant.hasKey || !assistantModel) {
+    if (prompt.length > MAX_PROMPT_CHARS) {
+      showToast('提示词超过 1000 字，请先精简后再优化。');
+      return;
+    }
+    if (!promptLabModel()) {
       showToast('请先在「模型设置」中配置提示词模型，再使用润色。');
       openApiModal({ focusRole: 'prompt' });
       return;
     }
-    const before = $('#promptInput').value;
-    clearStageError();
-    state.refining = true;
+    state.promptLab = {
+      mode: savedPromptMode(),
+      instruction: '',
+      original: prompt,
+      result: '',
+      error: '',
+      loading: false,
+      requestId: null,
+      refCount: state.sources.length
+    };
+    $('#promptLabInstruction').value = '';
+    renderPromptLab();
+    $('#promptLabModal').classList.add('open');
+    $('#promptLabModal').setAttribute('aria-hidden', 'false');
+    setTimeout(() => {
+      if (state.promptLab) $('.promptlab-modal').focus({ preventScroll: true });
+    }, 70);
+    startPromptLabRequest();
+  }
+
+  function closePromptLab(options = {}) {
+    const lab = state.promptLab;
+    if (!lab) return;
+    if (lab.loading && lab.requestId) {
+      try { api.cancelRefine(lab.requestId).catch(() => {}); } catch { /* ignore */ }
+    }
+    state.promptLab = null;
+    state.refining = false;
     updateBusyUi();
-    try {
-      const result = await api.refinePrompt({
-        profileId: assistant.id, modelId: assistant.selectedModel, prompt,
-        sources: promptPayloadSources()
-      });
-      const text = String(result && result.text || '').trim().slice(0, 1000);
-      if (!text) throw new Error('提示词模型没有返回可用的提示词。');
-      state.promptDraft = text;
-      state.refineUndo = { before, after: text };
-      $('#promptInput').value = text;
-      updatePromptCount();
-      updateRefineUndoUI();
-      showToast('提示词已润色；已保留原意。可继续编辑，或点「撤销润色」恢复原文。');
-    } catch (error) {
-      showStageError((error && error.message) || '提示词润色失败，请重试。', '提示词润色没有成功');
-      showToast('提示词润色失败，具体原因已显示在画布中。');
-    } finally {
+    const modal = $('#promptLabModal');
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (document.activeElement && modal.contains(document.activeElement)) document.activeElement.blur();
+    if (!options.noFocus) $('#enhanceBtn').focus({ preventScroll: true });
+  }
+
+  function renderPromptLab() {
+    const lab = state.promptLab;
+    const modal = $('#promptLabModal');
+    if (!lab || !modal) return;
+    const loading = !!lab.loading;
+    const result = String(lab.result || '');
+    modal.dataset.state = loading ? 'loading' : lab.error ? 'error' : result.trim() ? 'done' : 'idle';
+    $$('#promptLabModal [data-prompt-mode]').forEach(button => {
+      const active = button.dataset.promptMode === lab.mode;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    $('#promptLabCustom').hidden = lab.mode !== 'custom';
+    const instruction = $('#promptLabInstruction');
+    if (document.activeElement !== instruction || instruction.value !== lab.instruction) instruction.value = lab.instruction;
+    instruction.disabled = loading;
+    $('#promptLabInstructionCount').textContent = `${lab.instruction.length} / 200`;
+    const refNote = $('#promptLabRefNote');
+    refNote.hidden = !lab.refCount;
+    refNote.textContent = lab.refCount ? '已带上参考图一起理解；仅支持视觉的提示词模型能看到图片。' : '';
+    $('#promptLabOriginal').textContent = lab.original;
+    $('#promptLabOriginalCount').textContent = `${lab.original.length} / ${MAX_PROMPT_CHARS}`;
+    const resultEl = $('#promptLabResult');
+    resultEl.textContent = result;
+    resultEl.classList.toggle('is-streaming', loading);
+    $('#promptLabResultCount').textContent = `${result.length} / ${MAX_PROMPT_CHARS}`;
+    const empty = $('#promptLabEmpty');
+    empty.hidden = !!result || !!lab.error;
+    empty.textContent = loading ? '正在等待模型返回结果…' : '还没有结果。';
+    const errorEl = $('#promptLabError');
+    errorEl.hidden = !lab.error;
+    errorEl.textContent = lab.error || '';
+    const customReady = lab.mode !== 'custom' || !!lab.instruction.trim();
+    const tooLong = result.length > MAX_PROMPT_CHARS;
+    const combined = `${lab.original.trimEnd()}\n\n${result.trim()}`;
+    const canApply = !loading && !!result.trim() && !tooLong;
+    const canAppend = canApply && combined.length <= MAX_PROMPT_CHARS;
+    $('#promptLabRetryBtn').disabled = loading || !customReady;
+    $('#promptLabApplyBtn').disabled = !canApply;
+    $('#promptLabAppendBtn').disabled = !canAppend;
+    let status;
+    if (loading) status = '正在优化提示词…';
+    else if (lab.error) status = '本次优化没有成功，可以重试或换一种方式。';
+    else if (result.trim()) {
+      if (tooLong) status = '优化结果超过 1000 字，暂时不能写入；请改用「精简提纯」，或手动复制需要的部分。';
+      else if (!canAppend) status = '优化完成；原文加上结果超过 1000 字，只能「替换原文」或手动精简。';
+      else status = '优化完成，确认后写入提示词。';
+    } else if (lab.mode === 'custom' && !lab.instruction.trim()) status = '填写你的要求后，点「重新生成」。';
+    else status = '选择一个优化方式开始。';
+    $('#promptLabStatus').textContent = status;
+  }
+
+  function setPromptLabMode(mode) {
+    const lab = state.promptLab;
+    if (!lab || !PROMPT_MODES.includes(mode)) return;
+    if (lab.mode === mode) return;
+    const requestId = lab.requestId;
+    const wasLoading = lab.loading;
+    lab.mode = mode;
+    lab.result = '';
+    lab.error = '';
+    lab.requestId = null;
+    lab.loading = false;
+    if (wasLoading && requestId) {
+      try { api.cancelRefine(requestId).catch(() => {}); } catch { /* ignore */ }
+    }
+    try { if (mode !== 'custom') localStorage.setItem(PROMPT_MODE_STORAGE_KEY, mode); } catch { /* storage may be unavailable */ }
+    if (wasLoading) {
       state.refining = false;
       updateBusyUi();
     }
+    renderPromptLab();
+    if (mode !== 'custom' || lab.instruction.trim()) startPromptLabRequest();
+    else {
+      const input = $('#promptLabInstruction');
+      if (input) setTimeout(() => { if (state.promptLab) input.focus(); }, 30);
+    }
+  }
+
+  function startPromptLabRequest() {
+    const lab = state.promptLab;
+    if (!lab || lab.loading) return;
+    const prompt = lab.original.trim();
+    if (!prompt) return;
+    if (lab.mode === 'custom' && !lab.instruction.trim()) {
+      lab.result = '';
+      lab.error = '';
+      renderPromptLab();
+      return;
+    }
+    const context = promptLabModel();
+    if (!context) {
+      closePromptLab({ noFocus: true });
+      showToast('请先在「模型设置」中配置提示词模型，再使用润色。');
+      openApiModal({ focusRole: 'prompt' });
+      return;
+    }
+    const requestId = `pl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    lab.loading = true;
+    lab.result = '';
+    lab.error = '';
+    lab.requestId = requestId;
+    state.refining = true;
+    updateBusyUi();
+    renderPromptLab();
+    api.refinePrompt({
+      requestId,
+      profileId: context.assistant.id,
+      modelId: context.assistant.selectedModel,
+      prompt,
+      sources: promptPayloadSources(),
+      mode: lab.mode,
+      instruction: lab.mode === 'custom' ? lab.instruction.trim() : ''
+    }).then(result => {
+      if (state.promptLab !== lab || lab.requestId !== requestId) return;
+      lab.loading = false;
+      lab.requestId = null;
+      if (result && result.canceled) {
+        lab.result = '';
+      } else {
+        lab.result = String((result && result.text) || '').slice(0, 4000);
+      }
+      lab.error = '';
+      state.refining = false;
+      updateBusyUi();
+      renderPromptLab();
+    }).catch(error => {
+      if (state.promptLab !== lab || lab.requestId !== requestId) return;
+      lab.loading = false;
+      lab.requestId = null;
+      lab.error = (error && error.message) || '提示词润色失败，请重试。';
+      state.refining = false;
+      updateBusyUi();
+      renderPromptLab();
+    });
+  }
+
+  function handleRefineDelta(payload) {
+    const lab = state.promptLab;
+    if (!lab || !payload || lab.requestId !== payload.requestId) return;
+    const delta = typeof payload.delta === 'string' ? payload.delta : '';
+    if (!delta) return;
+    lab.result = (lab.result || '') + delta;
+    const resultEl = $('#promptLabResult');
+    if (!resultEl) return;
+    resultEl.textContent = lab.result;
+    resultEl.scrollTop = resultEl.scrollHeight;
+    $('#promptLabResultCount').textContent = `${lab.result.length} / ${MAX_PROMPT_CHARS}`;
+    $('#promptLabEmpty').hidden = true;
+  }
+
+  function applyPromptLab(kind) {
+    const lab = state.promptLab;
+    if (!lab || lab.loading) return;
+    const before = lab.original;
+    const result = String(lab.result || '').trim();
+    if (!result || result.length > MAX_PROMPT_CHARS) return;
+    const next = kind === 'append' ? `${before.trimEnd()}\n\n${result}` : result;
+    if (next.length > MAX_PROMPT_CHARS) return;
+    state.refineUndo = { before, after: next };
+    state.promptDraft = next;
+    $('#promptInput').value = next;
+    updatePromptCount();
+    closePromptLab({ noFocus: true });
+    $('#promptInput').focus();
+    updateRefineUndoUI();
+    showToast(kind === 'append'
+      ? '已把优化结果追加到原文。可继续编辑，或点「撤销润色」恢复原文。'
+      : '已应用优化后的提示词。可继续编辑，或点「撤销润色」恢复原文。');
+  }
+
+  function updatePromptLabInstruction(value) {
+    const lab = state.promptLab;
+    if (!lab) return;
+    const next = String(value || '').slice(0, 200);
+    if (lab.instruction === next) return;
+    lab.instruction = next;
+    if (lab.result || lab.error) {
+      lab.result = '';
+      lab.error = '';
+    }
+    renderPromptLab();
   }
 
   /* ============================================================
@@ -1813,6 +2036,8 @@
     $('#aboutDataDir').textContent = state.app ? state.app.dataDir : '—';
     $('#aboutModal').classList.add('open');
     $('#aboutModal').setAttribute('aria-hidden', 'false');
+    renderUpdateCard();
+    refreshUpdateState();
     setTimeout(() => { if (state.aboutOpen) $('.about-modal').focus({ preventScroll: true }); }, 70);
   }
 
@@ -1831,6 +2056,185 @@
     } catch (error) {
       showToast((error && error.message) || '无法打开本地图库文件夹。');
     }
+  }
+
+  /* ============================================================
+     GitHub Releases updates
+     ============================================================ */
+  function formatBytes(value) {
+    const number = Number(value) || 0;
+    if (number <= 0) return '0 B';
+    if (number >= 1024 * 1024 * 1024) return `${(number / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+    if (number >= 1024 * 1024) return `${(number / (1024 * 1024)).toFixed(1)} MB`;
+    if (number >= 1024) return `${Math.round(number / 1024)} KB`;
+    return `${Math.round(number)} B`;
+  }
+
+  async function refreshUpdateState() {
+    try {
+      const next = await api.updateGetState();
+      if (next) handleUpdateStatus(next, { quiet: true });
+    } catch { /* the About card just keeps its current state */ }
+  }
+
+  function handleUpdateStatus(next, options = {}) {
+    if (!next || typeof next !== 'object') return;
+    const previous = state.update;
+    state.update = next;
+    const hasUpdate = ['available', 'downloading', 'downloaded'].includes(next.status);
+    const helpBtn = $('#helpBtn');
+    if (helpBtn) {
+      if (hasUpdate) helpBtn.classList.add('has-update');
+      else if (next.status === 'up-to-date') helpBtn.classList.remove('has-update');
+    }
+    if (hasUpdate && !options.quiet && !state.aboutOpen) {
+      const previousHad = previous && ['available', 'downloading', 'downloaded'].includes(previous.status);
+      if (!previousHad && next.version) showToast('发现新版本，打开右上角「关于」即可升级。');
+    }
+    if (state.aboutOpen) renderUpdateCard();
+  }
+
+  function renderUpdateCard() {
+    const card = $('#updateCard');
+    if (!card) return;
+    const update = state.update || { status: 'idle', currentVersion: state.app ? state.app.version : '' };
+    const status = update.status || 'idle';
+    card.dataset.status = status;
+    const checkBtn = $('#updateCheckBtn');
+    const statusText = $('#updateStatusText');
+    const versionPill = $('#updateVersion');
+    const progress = $('#updateProgress');
+    const bar = $('#updateProgressBar');
+    const meta = $('#updateDownloadMeta');
+    const percentEl = $('#updatePercent');
+    const bytesEl = $('#updateBytes');
+    const notes = $('#updateNotes');
+    const installBtn = $('#updateInstallBtn');
+    const autoCheck = $('#updateAutoCheck');
+    if (autoCheck) autoCheck.checked = state.autoCheckUpdates !== false;
+
+    let text = '通过 GitHub Releases 检查新版本';
+    let checkLabel = '检查更新';
+    let checkDisabled = false;
+    let showVersion = false;
+    let showProgress = false;
+    let percent = 0;
+    let showMeta = false;
+    let notesText = '';
+    let showInstall = false;
+    let installLabel = '下载并安装';
+    let installDisabled = false;
+
+    if (status === 'checking') {
+      text = '正在检查更新…';
+      checkLabel = '检查中…';
+      checkDisabled = true;
+    } else if (status === 'up-to-date') {
+      text = '已是最新版本';
+      checkLabel = '重新检查';
+    } else if (status === 'available') {
+      text = '发现新版本';
+      checkDisabled = true;
+      showVersion = true;
+      notesText = update.releaseNotes || '';
+      showInstall = true;
+    } else if (status === 'downloading') {
+      text = '正在下载新版本…';
+      checkDisabled = true;
+      showVersion = true;
+      showProgress = true;
+      percent = Math.max(0, Math.min(100, Number(update.progress && update.progress.percent) || 0));
+      showMeta = true;
+      notesText = update.releaseNotes || '';
+      showInstall = true;
+      installLabel = '正在下载…';
+      installDisabled = true;
+    } else if (status === 'downloaded') {
+      text = '新版本已下载，重启后自动安装';
+      checkDisabled = true;
+      showVersion = true;
+      showProgress = true;
+      percent = 100;
+      notesText = update.releaseNotes || '';
+      showInstall = true;
+      installLabel = '重启并安装';
+    } else if (status === 'error') {
+      text = update.error || '检查更新失败，请稍后重试。';
+      checkLabel = '重试';
+    } else if (status === 'unsupported') {
+      text = update.reason === 'dev'
+        ? '开发模式不检查更新；安装版会通过 GitHub Releases 自动检查。'
+        : '当前版本不检查更新。';
+      checkLabel = '不可用';
+      checkDisabled = true;
+    }
+
+    statusText.textContent = text;
+    versionPill.hidden = !showVersion || !update.version;
+    versionPill.textContent = update.version ? `v${update.version}` : '';
+    checkBtn.textContent = checkLabel;
+    checkBtn.disabled = checkDisabled;
+    progress.hidden = !showProgress;
+    bar.style.width = `${showProgress ? percent : 0}%`;
+    meta.hidden = !showMeta;
+    percentEl.textContent = `${percent}%`;
+    const transferred = update.progress && update.progress.transferred;
+    const total = update.progress && update.progress.total;
+    bytesEl.textContent = showMeta && total ? `${formatBytes(transferred)} / ${formatBytes(total)}` : '';
+    notes.hidden = !notesText;
+    notes.textContent = notesText;
+    installBtn.hidden = !showInstall;
+    installBtn.textContent = installLabel;
+    installBtn.disabled = installDisabled;
+  }
+
+  async function checkForUpdatesManually() {
+    const update = state.update || {};
+    if (['checking', 'available', 'downloading', 'downloaded'].includes(update.status)) return;
+    if (update.status === 'unsupported') return;
+    state.update = { ...update, status: 'checking', error: null };
+    if (state.aboutOpen) renderUpdateCard();
+    try {
+      const next = await api.updateCheck();
+      if (next) handleUpdateStatus(next, { quiet: true });
+    } catch (error) {
+      const previous = state.update || {};
+      state.update = { ...previous, status: 'error', error: (error && error.message) || '检查更新失败，请稍后重试。' };
+      if (state.aboutOpen) renderUpdateCard();
+    }
+  }
+
+  async function handleUpdateInstallClick() {
+    const update = state.update;
+    if (!update) return;
+    if (update.status === 'downloaded') {
+      try {
+        await api.updateInstall();
+      } catch (error) {
+        showToast((error && error.message) || '无法重启并安装更新。');
+      }
+      return;
+    }
+    if (update.status === 'available' || (update.status === 'error' && update.version)) {
+      try {
+        const next = await api.updateDownload();
+        if (next) handleUpdateStatus(next, { quiet: true });
+      } catch (error) {
+        state.update = { ...update, status: 'error', error: (error && error.message) || '下载更新失败，请重试。' };
+        if (state.aboutOpen) renderUpdateCard();
+      }
+    }
+  }
+
+  async function toggleAutoCheckUpdates(enabled) {
+    try {
+      const result = await api.setAutoCheckUpdates(enabled);
+      state.autoCheckUpdates = result && typeof result.autoCheckUpdates === 'boolean' ? result.autoCheckUpdates : !!enabled;
+    } catch (error) {
+      state.autoCheckUpdates = !enabled;
+      showToast((error && error.message) || '设置保存失败，请重试。');
+    }
+    if (state.aboutOpen) renderUpdateCard();
   }
 
   /* ============================================================
@@ -1859,7 +2263,7 @@
     $('#modelCard').addEventListener('click', () => { if (!mainModel() && !isBusy()) openApiModal(mainProfile() ? mainProfile().id : undefined); });
     $('#modelSelect').addEventListener('change', event => handleModelChange(event.target.value));
     $('#promptInput').addEventListener('input', event => { state.promptDraft = event.target.value; updatePromptCount(); updateRefineUndoUI(); });
-    $('#enhanceBtn').addEventListener('click', refinePrompt);
+    $('#enhanceBtn').addEventListener('click', openPromptLab);
     $('#undoEnhanceBtn').addEventListener('click', () => {
       if (isBusy() || !state.refineUndo) return;
       const previous = state.refineUndo.before;
@@ -1870,6 +2274,19 @@
       updateRefineUndoUI();
       $('#promptInput').focus();
       showToast('已恢复润色前的提示词。');
+    });
+    $$('#promptLabModal [data-prompt-mode]').forEach(button => button.addEventListener('click', () => setPromptLabMode(button.dataset.promptMode)));
+    $('#promptLabCloseBtn').addEventListener('click', () => closePromptLab());
+    $('#promptLabCancelBtn').addEventListener('click', () => closePromptLab());
+    $$('#promptLabModal [data-promptlab-close]').forEach(el => el.addEventListener('click', () => closePromptLab()));
+    $('#promptLabRetryBtn').addEventListener('click', () => startPromptLabRequest());
+    $('#promptLabApplyBtn').addEventListener('click', () => applyPromptLab('replace'));
+    $('#promptLabAppendBtn').addEventListener('click', () => applyPromptLab('append'));
+    $('#promptLabInstruction').addEventListener('input', event => updatePromptLabInstruction(event.target.value));
+    $('#promptLabInstruction').addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (state.promptLab && !state.promptLab.loading) startPromptLabRequest();
     });
     $('#changeSourceBtn').addEventListener('click', pickSource);
     $('#addSourceBtn').addEventListener('click', pickSource);
@@ -2162,12 +2579,20 @@
     $('#aboutCloseBtn').addEventListener('click', closeAboutModal);
     $$('#aboutModal [data-about-close]').forEach(el => el.addEventListener('click', closeAboutModal));
     $('#aboutOpenFolderBtn').addEventListener('click', openDataFolder);
+    $('#updateCheckBtn').addEventListener('click', checkForUpdatesManually);
+    $('#updateInstallBtn').addEventListener('click', handleUpdateInstallClick);
+    $('#updateAutoCheck').addEventListener('change', event => toggleAutoCheckUpdates(event.target.checked));
 
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
-        if (galleryDialogActive) { event.preventDefault(); hideGalleryDialog(null); }
+        if (state.promptLab) { event.preventDefault(); closePromptLab(); }
+        else if (galleryDialogActive) { event.preventDefault(); hideGalleryDialog(null); }
         else if (state.aboutOpen) { event.preventDefault(); closeAboutModal(); }
         else if (state.modalOpen) { event.preventDefault(); cancelApiModal(); }
+        return;
+      }
+      if (state.promptLab) {
+        if (event.key === 'Tab') trapFocus(event, $('.promptlab-modal'));
         return;
       }
       if (galleryDialogActive) {
@@ -2196,6 +2621,8 @@
       updateLoaderSubText();
       updateFooterCount();
     });
+    api.onRefineDelta(payload => handleRefineDelta(payload));
+    api.onUpdateStatus(status => handleUpdateStatus(status));
   }
 
   async function boot() {
@@ -2204,6 +2631,9 @@
       applyBackendState(data, { resetPrompt: true });
       renderAll();
       renderView();
+      api.updateGetState().then(status => {
+        if (status) handleUpdateStatus(status, { quiet: true });
+      }).catch(() => {});
     } catch (error) {
       $('#stageTitle').textContent = '无法载入应用数据';
       $('#stageDesc').textContent = (error && error.message) || '请重新启动应用再试。';

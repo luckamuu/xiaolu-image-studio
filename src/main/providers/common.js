@@ -81,18 +81,6 @@ function toSourceList(source, sources) {
   return source ? [source] : [];
 }
 
-const REFINE_SYSTEM = [
-  '你是「小鹿绘境」的提示词润色助手。你的任务是让用户的提示词更清楚、更容易执行，而不是替用户重新设计画面。',
-  '必须遵守：',
-  '1. 保留原意：完整保留用户的主体、动作、场景、光线、风格，以及所有“保持 / 不要改 / 只修改”的要求。润色只改措辞和结构，不得自行新增、删减或改写实质内容。',
-  '2. 局部修改要克制：如果用户是在编辑已有图片（例如去掉某个物体），只把要修改的地方和“其余保持不变”说清楚；不要顺带改变构图、姿态、五官、服装、配色、氛围或画幅方向。',
-  '3. 参考图只用来理解修改对象，不要凭空猜测或把画面转写成冗长描述；看不清的细节不要写。',
-  '4. 只有用户明确要求“丰富 / 展开 / 更有创意”时，才可以补充原意范围内的细节；否则保守润色，不要自行添加“电影感、雾气、特定光线、竖幅”等用户没提出的设定。',
-  '5. 画面比例由应用的参数控制，提示词里不要添加“竖幅 / 横幅 / 比例”等方向要求，除非用户明确要求。',
-  '6. 如果原文很短，可以把它写通顺，但要简洁，尽量不超过 200 字，绝对不要加入用户没提的主体或变化。',
-  '只输出最终提示词本身，不要解释，不要添加标题、引号或 Markdown。'
-].join('\n');
-
 /** Clean up the model's answer: trim fences and a pair of wrapping quotes. */
 function cleanRefinedText(value) {
   let text = String(value == null ? '' : value).trim();
@@ -105,5 +93,5 @@ function cleanRefinedText(value) {
 
 module.exports = {
   UserError, friendlyError, sanitizeText, isImageMime, extractDetail, statusOf,
-  REFINE_SYSTEM, cleanRefinedText, toSourceList
+  cleanRefinedText, toSourceList
 };

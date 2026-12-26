@@ -9,6 +9,7 @@ const openai = require('../src/main/providers/openai.js');
 const gemini = require('../src/main/providers/gemini.js');
 const anthropic = require('../src/main/providers/anthropic.js');
 const { friendlyError } = require('../src/main/providers/common.js');
+const { resolveRefineMode, normalizePromptMode, normalizeInstruction } = require('../src/main/prompt-modes.js');
 
 // A valid 1×1 transparent PNG, enough for SDK and response checks.
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -48,6 +49,20 @@ const server = http.createServer(async (req, res) => {
     const messages = Array.isArray(chat.messages) ? chat.messages : [];
     const hasImage = messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'));
     if (hasImage) return send(400, { error: { message: 'image_url is not supported by this model' } });
+    if (chat.stream === true) {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+      const frames = [
+        { choices: [{ index: 0, delta: { role: 'assistant', content: '雨夜灯塔，' }, finish_reason: null }] },
+        { choices: [{ index: 0, delta: { content: '电影感构图。' }, finish_reason: null }] },
+        { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
+      ];
+      for (const frame of frames) {
+        res.write('data: ' + JSON.stringify({ id: 'chatcmpl_test', object: 'chat.completion.chunk', created: 1, model: chat.model, ...frame }) + '\n\n');
+      }
+      res.write('data: [DONE]\n\n');
+      res.end();
+      return;
+    }
     return send(200, {
       id: 'chatcmpl_test', object: 'chat.completion', created: 1, model: chat.model,
       choices: [{ index: 0, message: { role: 'assistant', content: '优化后的提示词：雨夜灯塔，电影感构图。' }, finish_reason: 'stop' }],
@@ -82,11 +97,35 @@ const server = http.createServer(async (req, res) => {
       { inlineData: { mimeType: 'image/png', data: PNG_B64 } }
     ] }, finishReason: 'STOP' }] });
   }
+  if (p.endsWith(':streamGenerateContent') && req.method === 'POST') {
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+    res.write('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: '雨夜灯塔，' }] }, index: 0 }] }) + '\n\n');
+    res.write('data: ' + JSON.stringify({
+      candidates: [{ content: { role: 'model', parts: [{ text: '电影感构图。' }] }, finishReason: 'STOP', index: 0 }],
+      usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 12, totalTokenCount: 22 }
+    }) + '\n\n');
+    res.end();
+    return;
+  }
   if (p.endsWith(':predict') && req.method === 'POST') {
     return send(200, { predictions: [{ bytesBase64Encoded: PNG_B64, mimeType: 'image/png' }] });
   }
   if (p === '/v1/messages' && req.method === 'POST') {
     if (req.headers['x-api-key'] !== 'test-ant-key' && req.headers.authorization !== 'Bearer test-ant-key') return send(401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+    const messageBody = JSON.parse(body.toString('utf8'));
+    if (messageBody.stream === true) {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+      const event = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+      event('message_start', { type: 'message_start', message: { id: 'msg_test', type: 'message', role: 'assistant', model: messageBody.model || 'claude-sonnet-latest', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 0 } } });
+      event('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+      event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '雨夜灯塔，' } });
+      event('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '电影感构图。' } });
+      event('content_block_stop', { type: 'content_block_stop', index: 0 });
+      event('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 12 } });
+      event('message_stop', { type: 'message_stop' });
+      res.end();
+      return;
+    }
     return send(200, { id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-sonnet-latest', content: [{ type: 'text', text: '优化后的提示词：雨夜灯塔，电影感构图。' }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 12 } });
   }
   return send(404, { error: { message: 'not found: ' + p } });
@@ -386,6 +425,96 @@ test('Anthropic: lists models and refines a prompt with text blocks', async () =
   assert.equal(body.messages[0].content[1].text, '画一个雨夜灯塔');
   assert.match(body.system, /只输出最终提示词/);
   assert.match(body.system, /保留原意/);
+});
+
+test('prompt modes: dedicated system prompts, custom instruction, validation and limits', () => {
+  const polish = resolveRefineMode('polish', '');
+  const enrich = resolveRefineMode('enrich', '');
+  const concise = resolveRefineMode('concise', '');
+  const english = resolveRefineMode('english', '');
+  assert.ok(polish.systemPrompt.includes('保留原意'));
+  assert.ok(polish.systemPrompt.includes('不要自行添加'));
+  assert.ok(enrich.systemPrompt.includes('扩写'));
+  assert.ok(concise.systemPrompt.includes('精简'));
+  assert.ok(english.systemPrompt.includes('英文'));
+  assert.notEqual(polish.systemPrompt, enrich.systemPrompt);
+  assert.notEqual(enrich.temperature, polish.temperature);
+  assert.equal(polish.id, 'polish');
+  assert.equal(normalizePromptMode('unknown-mode'), 'polish');
+  assert.equal(normalizePromptMode(null), 'polish');
+  assert.equal(normalizePromptMode('ENRICH'), 'enrich');
+  assert.equal(normalizeInstruction('  a   b  '), 'a b');
+  assert.equal(normalizeInstruction('x'.repeat(500)).length, 200);
+
+  const custom = resolveRefineMode('custom', '更偏日系胶片，保留人物不变');
+  assert.equal(custom.id, 'custom');
+  assert.match(custom.systemPrompt, /更偏日系胶片，保留人物不变/);
+  assert.match(custom.systemPrompt, /用户优化要求/);
+  assert.throws(() => resolveRefineMode('custom', '   '), /优化要求/);
+});
+
+test('OpenAI-compatible: prompt optimization streams deltas and honours the selected mode', async () => {
+  requests.length = 0;
+  const deltas = [];
+  const result = await openai.refinePrompt({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'deepseek-chat',
+    prompt: '画一个雨夜灯塔', mode: 'enrich', onDelta: delta => deltas.push(delta)
+  });
+  assert.deepEqual(deltas, ['雨夜灯塔，', '电影感构图。']);
+  assert.equal(result.text, '雨夜灯塔，电影感构图。');
+  assert.equal(result.mode, 'enrich');
+  const chats = requests.filter(r => r.path === '/v1/chat/completions');
+  const first = JSON.parse(chats[0].body.toString('utf8'));
+  assert.equal(first.stream, true);
+  assert.match(first.messages[0].content, /扩写/);
+  assert.equal(first.temperature, 0.65);
+});
+
+test('OpenAI-compatible: custom mode transmits the user instruction inside the fixed template', async () => {
+  requests.length = 0;
+  await openai.refinePrompt({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'deepseek-chat',
+    prompt: '雨夜灯塔', mode: 'custom', instruction: '改成水彩风'
+  });
+  const chat = JSON.parse(requests.filter(r => r.path === '/v1/chat/completions')[0].body.toString('utf8'));
+  assert.match(chat.messages[0].content, /用户优化要求：改成水彩风/);
+  assert.equal(chat.stream, undefined);
+});
+
+test('Gemini: prompt optimization streams via streamGenerateContent with the mode prompt', async () => {
+  requests.length = 0;
+  const deltas = [];
+  const result = await gemini.refinePrompt({
+    profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-3.8-flash',
+    prompt: '画一个雨夜灯塔', mode: 'concise', onDelta: delta => deltas.push(delta)
+  });
+  assert.deepEqual(deltas, ['雨夜灯塔，', '电影感构图。']);
+  assert.equal(result.text, '雨夜灯塔，电影感构图。');
+  assert.equal(result.mode, 'concise');
+  const request = requests.find(r => r.path.includes('gemini-3.8-flash:streamGenerateContent'));
+  assert.ok(request);
+  const body = JSON.parse(request.body.toString('utf8'));
+  assert.ok(JSON.stringify(body).includes('精简'));
+  assert.equal(body.generationConfig.temperature, 0.2);
+  assert.equal(body.generationConfig.maxOutputTokens, 800);
+});
+
+test('Anthropic: prompt optimization streams text_delta events and honours the selected mode', async () => {
+  requests.length = 0;
+  const deltas = [];
+  const result = await anthropic.refinePrompt({
+    profile: { baseUrl: base }, apiKey: 'test-ant-key', modelId: 'claude-sonnet-latest',
+    prompt: '画一个雨夜灯塔', mode: 'english', onDelta: delta => deltas.push(delta)
+  });
+  assert.deepEqual(deltas, ['雨夜灯塔，', '电影感构图。']);
+  assert.equal(result.text, '雨夜灯塔，电影感构图。');
+  assert.equal(result.mode, 'english');
+  const request = requests.find(r => r.path === '/v1/messages');
+  assert.ok(request);
+  const body = JSON.parse(request.body.toString('utf8'));
+  assert.equal(body.stream, true);
+  assert.match(body.system, /英文/);
+  assert.equal(body.max_tokens, 1400);
 });
 
 test('friendlyError: safe, useful Chinese messages and never leaks API keys', () => {

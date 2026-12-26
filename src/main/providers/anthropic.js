@@ -1,7 +1,8 @@
 'use strict';
 
 const Anthropic = require('@anthropic-ai/sdk').default || require('@anthropic-ai/sdk').Anthropic;
-const { UserError, REFINE_SYSTEM, cleanRefinedText, toSourceList } = require('./common');
+const { UserError, cleanRefinedText, toSourceList } = require('./common');
+const { resolveRefineMode } = require('../prompt-modes');
 
 function normalizeAnthropicBaseUrl(raw) {
   const url = new URL(String(raw || '').trim());
@@ -45,9 +46,11 @@ async function listModels(profile, apiKey) {
   return items;
 }
 
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources }) {
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, signal }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
+  const refineMode = resolveRefineMode(mode, instruction);
+  const streaming = typeof onDelta === 'function';
   const client = makeClient(profile, apiKey, 120000);
   const sourceList = toSourceList(source, sources);
   const content = [];
@@ -60,15 +63,29 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources 
   content.push({ type: 'text', text: String(prompt).trim() });
   const message = await client.messages.create({
     model: modelId,
-    max_tokens: 1200,
-    temperature: 0.4,
-    system: REFINE_SYSTEM,
-    messages: [{ role: 'user', content }]
-  });
+    max_tokens: refineMode.maxTokens,
+    temperature: refineMode.temperature,
+    system: refineMode.systemPrompt,
+    messages: [{ role: 'user', content }],
+    ...(streaming ? { stream: true } : {})
+  }, signal ? { signal } : undefined);
+  if (streaming) {
+    let accumulated = '';
+    for await (const event of message) {
+      if (!event || event.type !== 'content_block_delta') continue;
+      const delta = event.delta;
+      if (!delta || delta.type !== 'text_delta' || typeof delta.text !== 'string' || !delta.text) continue;
+      accumulated += delta.text;
+      try { onDelta(delta.text); } catch { /* a listener error must not break the stream */ }
+    }
+    const streamed = cleanRefinedText(accumulated);
+    if (!streamed) throw new UserError('提示词模型没有返回可用的提示词，请重试。');
+    return { text: streamed.slice(0, 4000), model: modelId, mode: refineMode.id };
+  }
   const blocks = message && Array.isArray(message.content) ? message.content : [];
   const text = cleanRefinedText(blocks.filter(block => block && block.type === 'text').map(block => block.text || '').join('\n'));
   if (!text) throw new UserError('提示词模型没有返回可用的提示词，请重试。');
-  return { text: text.slice(0, 4000), model: modelId };
+  return { text: text.slice(0, 4000), model: modelId, mode: refineMode.id };
 }
 
 module.exports = { normalizeAnthropicBaseUrl, listModels, refinePrompt };

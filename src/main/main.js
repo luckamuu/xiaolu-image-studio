@@ -9,11 +9,13 @@ for (const stream of [process.stdout, process.stderr]) {
 }
 
 const { app, BrowserWindow, ipcMain, dialog, protocol, shell, Menu } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
 const providers = require('./providers');
+const { createUpdateController } = require('./updater');
 const { friendlyError, UserError, sanitizeText } = require('./providers/common');
 const { normalizeModel, sanitizeParams, validateBaseUrl } = require('./capabilities');
 const { Store, safeName, mimeFromName, extOf, PROVIDER_LABEL, padSeq } = require('./store');
@@ -27,6 +29,8 @@ const gotLock = app.requestSingleInstanceLock();
 let mainWindow = null;
 let store = null;
 let generationBusy = false;
+let activeRefine = null;
+let updateController = null;
 const MAX_SOURCE_IMAGES = 8;
 
 function appInfo() {
@@ -186,7 +190,54 @@ function registerIpc() {
   });
 
   handle('library:generate', async (event, payload) => generateImages(event, payload));
-  handle('prompt:refine', async (_event, payload) => refinePrompt(payload));
+
+  handle('prompt:refine', async (event, payload) => {
+    if (!payload || typeof payload !== 'object') throw new UserError('润色请求不完整。');
+    // Only one optimization runs at a time: abort any previous call (for
+    // example a mode switch) before starting a new one.
+    if (activeRefine) {
+      try { activeRefine.controller.abort(); } catch { /* already finished */ }
+    }
+    const controller = new AbortController();
+    const requestId = typeof payload.requestId === 'string' ? payload.requestId.slice(0, 120) : '';
+    const sender = event.sender;
+    const entry = { controller, requestId, sender };
+    activeRefine = entry;
+    const onDelta = delta => {
+      if (!delta || controller.signal.aborted) return;
+      try {
+        if (!sender.isDestroyed()) sender.send('prompt:refineDelta', { requestId, delta });
+      } catch { /* best-effort streaming */ }
+    };
+    try {
+      return await refinePrompt(payload, { signal: controller.signal, onDelta });
+    } catch (error) {
+      // Cancellation is a normal outcome, not an error dialog.
+      if (controller.signal.aborted) return { canceled: true, requestId, mode: payload.mode || 'polish' };
+      throw error;
+    } finally {
+      if (activeRefine === entry) activeRefine = null;
+    }
+  });
+
+  handle('prompt:cancelRefine', async (_event, payload) => {
+    if (activeRefine) {
+      const requestId = payload && typeof payload.requestId === 'string' ? payload.requestId : '';
+      if (!requestId || !activeRefine.requestId || activeRefine.requestId === requestId) {
+        try { activeRefine.controller.abort(); } catch { /* already finished */ }
+      }
+    }
+    return { canceled: true };
+  });
+
+  handle('update:getState', async () => updateController.getState());
+  handle('update:check', async () => updateController.checkForUpdates(true));
+  handle('update:download', async () => updateController.download());
+  handle('update:install', async () => updateController.quitAndInstall());
+  handle('settings:setAutoCheck', async (_event, payload) => {
+    const enabled = !(payload && payload.enabled === false);
+    return { autoCheckUpdates: store.setAutoCheckUpdates(enabled) };
+  });
 }
 
 function sendProgress(event, progress) {
@@ -282,7 +333,7 @@ async function generateImages(event, payload) {
   };
 }
 
-async function refinePrompt(payload) {
+async function refinePrompt(payload, options = {}) {
   if (!payload || typeof payload !== 'object') throw new UserError('润色请求不完整。');
   const profileId = payload.profileId || store.settings.assistantProfileId;
   const profile = profileId ? store.getRawProfile(profileId) : null;
@@ -303,12 +354,29 @@ async function refinePrompt(payload) {
   try {
     const result = await providers.refinePrompt({
       protocol: profile.protocol, profile, apiKey, modelId, prompt,
+      mode: payload.mode, instruction: payload.instruction,
+      onDelta: options.onDelta, signal: options.signal,
       sources: sources.map(item => ({ buffer: item.buffer, mime: item.mime, name: item.name }))
     });
     return { ...result, profileId: profile.id };
   } catch (error) {
     throw providerFailure(error, profile.protocol, 'refine', apiKey);
   }
+}
+
+function setupUpdater() {
+  const disabled = process.env.HUIJING_DISABLE_UPDATE === '1' || process.env.HUIJING_DISABLE_UPDATE === 'true';
+  updateController = createUpdateController({
+    app,
+    updater: autoUpdater,
+    disabled,
+    shouldAutoCheck: () => store.settings.autoCheckUpdates !== false,
+    onChange: state => {
+      try {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update:status', state);
+      } catch { /* the window may be closing */ }
+    }
+  });
 }
 
 function registerMediaProtocol() {
@@ -389,9 +457,13 @@ function start() {
       migrateLegacyProfileData();
       store = new Store(app.getPath('userData'));
       store.init();
+      setupUpdater();
       registerMediaProtocol();
       registerIpc();
       createWindow();
+      const rawDelay = Number(process.env.HUIJING_UPDATE_CHECK_DELAY_MS);
+      const delay = Number.isFinite(rawDelay) && rawDelay >= 0 ? rawDelay : 4000;
+      updateController.scheduleAutoCheck(delay);
     } catch (error) {
       dialog.showErrorBox('小鹿绘境启动失败', error && error.message ? error.message : String(error));
       app.quit();

@@ -4,10 +4,10 @@
   <h1>Xiaolu Huijing · AI Image Studio</h1>
   <p>A local AI image workspace of your own: text-to-image, reference-guided editing, versioned edits, a grouped gallery, and a four-language interface.</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.3-3b82f6?style=flat-square" alt="release v1.1.3" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.0-3b82f6?style=flat-square" alt="release v1.2.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-18%20passed-22c55e?style=flat-square" alt="18 tests passed" />
+    <img src="https://img.shields.io/badge/tests-28%20passed-22c55e?style=flat-square" alt="28 tests passed" />
     <img src="https://img.shields.io/badge/UI-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="English / 简体中文 / 繁體中文 / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
 
 **[⬇️ Download the latest installer from Releases](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- Current version: **v1.1.3** (Windows 10 / 11 · x64)
-- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.1.3-x64.exe`
+- Current version: **v1.2.0** (Windows 10 / 11 · x64)
+- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.2.0-x64.exe`
 - Run the installer and choose an install folder. It creates Desktop and Start Menu shortcuts named “小鹿绘境”.
 - Bring your own API key. The app ships with no credits or built-in keys.
 - The installer is **not code-signed**, so Windows SmartScreen may show “Unknown publisher”. Choose “More info → Run anyway” if you trust it. The SHA-256 is listed on the corresponding Release page for verification.
@@ -55,10 +55,11 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
 - 🌐 **Four-language UI**: switch **简体中文 / 繁體中文 / English / 日本語** from the globe menu at the top right. The choice is saved locally and survives restarts. Main UI, model settings, gallery, dialogs, tooltips and dynamic status messages follow the language; prompts you write are not translated.
 - ⚙️ **Dual model settings**: just two cards — “Image model (required)” and “Prompt model (optional)”: **Base URL → API format → API Key → Load models → select model → Save & use**. Manual model IDs and an “Supports editing” switch for image models live in Advanced settings.
 - 🧩 **Multiple APIs**: image models support **OpenAI-compatible / Gemini**; prompt models additionally support **Claude / Anthropic**. DeepSeek and similar text models use the OpenAI-compatible protocol.
-- ✨ **Prompt refinement**: use a separate prompt model (OpenAI-compatible, Claude or Gemini) for a conservative rewrite; it preserves the original intent and does not invent styles, compositions or aspect directions. Undo is available.
+- ✨ **Prompt optimization**: stream a rewrite from a separate prompt model (OpenAI-compatible, Claude or Gemini). Five styles: **Conservative polish, Add visual detail, Tighten & condense, English prompt, My own instructions**. A dialog compares the original with the result; apply it with **Replace original** or **Append to original**, **Regenerate**, cancel mid-stream, or **Undo refinement** after applying. Reference images are passed to vision-capable prompt models.
 - 📐 **Image parameters**: 1K/2K/4K, quality, output format, image count and random seed, shown according to model capabilities. Preset aspect ratios plus custom `width : height` (1–999); the app maps custom ratios to supported sizes.
 - 🖥️ **Result tools**: compare against the original reference, download/export, switch versions within the same group with `‹ ›`. Generation shows an estimated progress percentage and estimated time (estimates only).
-- 🔐 **Local-first data**: images, prompts, parameters, version links and durations stay on your machine. API keys are encrypted via Electron `safeStorage` (Windows DPAPI) and are never shown back in the UI. No telemetry; requests go only to the Base URL you configure.
+- 🔄 **In-app updates from GitHub Releases**: open **About → Check for updates**, then download and restart to install. Installed builds also check on startup (can be turned off in About). Update checks only contact GitHub Releases and never send prompts or images.
+- 🔐 **Local-first data**: images, prompts, parameters, version links and durations stay on your machine. API keys are encrypted via Electron `safeStorage` (Windows DPAPI) and are never shown back in the UI. No telemetry. Apart from the GitHub Releases update check, only the Base URLs you configure receive prompts, reference images and generation/optimization requests.
 
 ## Quick start
 
@@ -80,8 +81,9 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
    - click **Continue editing** to use this result as the edit source, then change the prompt and generate again;
    - click **Compare original** to see the first reference image, or **Download** to export the current image.
 7. Switch to **Gallery** in the top bar to manage works: search, multi-select “Move to…”, delete, create/rename/delete groups, drag cards into groups on the left. Clicking a card returns to Create with that work loaded.
-8. To refine a prompt, click **Refine** at the top right of the prompt box; **Undo refinement** restores the previous text.
+8. To optimize a prompt, click **Refine** at the top right of the prompt box and pick a style (Conservative polish / Add visual detail / Tighten & condense / English prompt / My own instructions). Preview it, then choose **Replace original** or **Append to original**; **Regenerate** reruns, and **Undo refinement** restores the previous text.
 9. Change interface language from the globe icon at the top right: 简体中文 / 繁體中文 / English / 日本語.
+10. To update: open **About** with the **?** button at the top right and click **Check for updates**. Installed builds also check GitHub Releases on startup.
 
 ## How to fill in the Base URL
 
@@ -123,14 +125,14 @@ Use the globe menu at the top right to switch interface language. The choice app
 - **English**
 - **日本語** (Japanese)
 
-The language switch translates app UI text only. It does not translate the prompts you write, work titles or text inside images. Prompt refinement keeps the prompt's own language; if you need an English or Japanese prompt, state that explicitly in the prompt.
+The language switch translates app UI text only. It does not translate the prompts you write, work titles or text inside images. Prompt optimization keeps the prompt's own language by default; choose **English prompt** when you want an English prompt.
 
 ## Data, security & privacy
 
 - API keys are handled only in the Electron main process, encrypted with `safeStorage` (DPAPI on Windows) and written to `%APPDATA%\小鹿绘境\settings.json`. The renderer never stores or echoes saved keys.
 - Generated images are received by the main process and saved under `%APPDATA%\小鹿绘境\assets`. Thumbnails and gallery relationships stay local too.
 - Images are shown through a read-only custom protocol, `hj-media://asset/...`. The renderer has context isolation, sandbox and CSP enabled, with Node integration off.
-- No telemetry. Only the Base URLs you configure receive prompts, reference images and generation/refinement requests. API keys are never written to logs.
+- No telemetry. The app only contacts GitHub Releases to check for updates (auto-check can be turned off in About) and sends no prompts or images there. Otherwise, only the Base URLs you configure receive prompts, reference images and generation/optimization requests. API keys are never written to logs.
 - Deleting works or groups asks for confirmation. Deleting works also removes image and thumbnail files that no remaining work references; files still used as reference images by kept works are preserved.
 - Prompts and images may be sensitive. The project and author do not upload your gallery; back up `%APPDATA%\小鹿绘境` yourself.
 
@@ -141,9 +143,10 @@ Requires **Windows + Node.js ≥ 22.12 + pnpm 10+**.
 ```powershell
 pnpm install
 pnpm start        # run Electron in development
-pnpm test         # provider capability/API mock tests (18 passing)
+pnpm test         # prompt modes / streaming / updater state tests (28 passing)
 pnpm dist         # build the x64 NSIS installer into release/
 pnpm dist:dir     # build release/win-unpacked/ only
+pnpm dist:publish # build and publish to GitHub Releases (requires GH_TOKEN)
 ```
 
 Builds use Electron 45.8.2 and electron-builder 26.18.0. On networks with limited access in China, set `ELECTRON_MIRROR`, `electron_config_cache` and `ELECTRON_BUILDER_BINARIES_MIRROR` to use mirrors.
@@ -153,10 +156,13 @@ Builds use Electron 45.8.2 and electron-builder 26.18.0. On networks with limite
 ```text
 src/main/                 Electron main process, local store, API adapters
   providers/              OpenAI / Gemini / Anthropic SDK wrappers
+  prompt-modes.js         five prompt-optimization modes and their system prompts
+  updater.js              GitHub Releases update state machine (electron-updater)
 src/preload/              contextBridge bridge
 src/renderer/             UI (HTML / CSS / JS)
   i18n.js / i18n.css      four-language UI strings and switcher
   gallery.css             gallery page styles
+  prompt-update.css       prompt optimizer dialog and update card styles
   assets/                 app icon
 build/                    app icon, installer artwork and standalone uninstaller source
 test/                     provider tests, mock server and demo images
@@ -167,26 +173,30 @@ release/                  build output (gitignored)
 
 ### Local verification
 
-- `pnpm test`: 18 provider/capability tests covering OpenAI / Gemini / Anthropic adapters, multiple reference images, custom aspect ratios, prompt refinement and not leaking keys in errors.
-- Real Electron integration (local official-format mock server): model settings save/load, text-to-image, continue editing, multiple references, uploading references, 401 errors, manual models, prompt refinement, import/export and persistence across restart.
+- `pnpm test`: 28 tests covering OpenAI / Gemini / Anthropic adapters, multiple reference images, custom aspect ratios, five prompt modes with instruction validation, streaming optimization on all three protocols, the updater state machine, and not leaking keys in errors.
+- Real Electron integration (local official-format mock server): model settings save/load, text-to-image, continue editing, multiple references, uploading references, 401 errors, manual models, prompt optimization (streaming, mode switching, custom instructions, replace, append, undo, cancel), the update card and persistence across restart.
 - Gallery E2E (isolated copy): search, create group, rename, multi-select move, drag-to-group, delete group + file cleanup, dissolve, select-all delete, empty state and same-group version switching.
 - UI languages: switching and persistence for 简体 / 繁體 / English / 日本語; scans of main UI, model settings, gallery and dialogs found no untranslated text/attributes in English.
 
-## Highlights in v1.1.3
+## Highlights in v1.2.0
 
-- New two-slot Model settings: Image model + optional Prompt model, with Base URL, API format, API Key, Load models and manual model IDs.
-- Multiple reference images (up to 8, reorder/remove), custom aspect ratios, prompt refinement and undo refinement.
-- Top-bar “Create | Gallery”: local groups, search, multi-select move/delete, drag-to-group and same-group version navigation.
-- Four-language interface: 简体中文 / 繁體中文 / English / 日本語.
-- Local library upgraded to a grouped structure (`groups` + `groupId`); legacy records go to “Ungrouped” and remain available.
-- Fixed numbering after deletion and grouping: library work numbers/titles compact to 1…N, while the displayed version (`vN`) is now calculated inside each group (ungrouped works keep library order). An emptied library restarts at v1 / “作品 01”, and “Continue editing” labels follow the current group version.
-- GPT Image 2-family models now expose 1K / 2K / 4K and send the official pixel sizes per aspect ratio (e.g. 16:9 4K = 3840×2160, 3:2 4K = 3520×2336).
+- **Prompt optimization upgrade**: Conservative polish / Add visual detail / Tighten & condense / English prompt / My own instructions — each with its own system prompt; custom instructions up to 200 characters.
+- **Streaming results** in a side-by-side dialog, with **Replace original**, **Append to original**, **Regenerate** and cancel-mid-stream; **Undo refinement** still restores the previous text. Reference images are passed to vision-capable prompt models.
+- **In-app updates from GitHub Releases**: check, see download progress, restart and install from About; startup auto-check can be turned off there. Uses electron-updater and the release's `latest.yml`.
+- Tests grew from 18 to 28: prompt modes, streaming on all three protocols and the updater state machine.
+- Includes the v1.1.3 1K/2K/4K sizes, same-group version numbers and contiguous numbering fixes.
+
+### v1.1.3 recap
+
+- GPT Image 2-family models expose 1K / 2K / 4K and send the official pixel sizes per aspect ratio (e.g. 16:9 4K = 3840×2160, 3:2 4K = 3520×2336).
+- Dual model settings, multiple reference images, custom aspect ratios, grouped gallery and four-language UI.
 
 ## Known limitations
 
 - You need your own API key and a compatible endpoint. No credits, proxy or built-in key are included.
 - Relay compatibility varies. Add an unsupported model ID manually under Advanced settings, or use an official endpoint.
-- No auto-update, mask-based inpainting, outpainting, upscaling, or canceling an in-flight remote request yet.
+- No mask-based inpainting, outpainting or upscaling yet; image generation requests still cannot be cancelled mid-flight (prompt optimization can).
+- Upgrading from v1.1.3 or earlier to v1.2.0 needs one manual install; in-app updates work for later versions. New GitHub Releases must include the installer, its `.blockmap` and `latest.yml`.
 - Up to 8 reference images; each upload ≤ 15 MB (PNG / JPG / WebP).
 - Some low-level errors returned directly by the server or main process may still be in Chinese; the interface frame, buttons, states and dialogs follow the selected language.
 - The current release is a Windows x64 installer; no macOS / Linux builds are provided.
