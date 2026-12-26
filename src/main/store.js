@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { safeStorage, nativeImage } = require('electron');
 const { normalizeModel, sanitizeModels, validateBaseUrl } = require('./capabilities');
 const { UserError } = require('./providers/common');
+const { collectReferencedAssets, collectRemovedAssetCandidates, findOrphanAssetNames, isManagedAssetName } = require('./asset-gc');
 
 const PROVIDER_LABEL = { openai: 'OpenAI', gemini: 'Google Gemini', anthropic: 'Anthropic Claude' };
 const PROVIDER_BASE = {
@@ -117,10 +118,9 @@ class Store {
     if (!settings || !Array.isArray(settings.profiles)) settings = createDefaultSettings();
     this.settings = settings;
 
-    this.library = readJsonSafe(this.libraryFile, null);
-    if (!this.library || !Array.isArray(this.library.records)) {
-      this.library = { version: 1, nextSeq: 1, records: [], groups: [] };
-    }
+    const loadedLibrary = readJsonSafe(this.libraryFile, null);
+    const libraryWasValid = !!(loadedLibrary && Array.isArray(loadedLibrary.records));
+    this.library = libraryWasValid ? loadedLibrary : { version: 1, nextSeq: 1, records: [], groups: [] };
     if (!Number.isFinite(Number(this.library.nextSeq)) || Number(this.library.nextSeq) < 1) this.library.nextSeq = 1;
     this.library.records = this.library.records.filter(record => record && record.id && record.file);
     this.library.records.sort((a, b) => Number(a.seq) - Number(b.seq));
@@ -129,6 +129,10 @@ class Store {
     this.normalizeLibrary();
     this.saveSettings();
     this.saveLibrary();
+    // Only sweep when library.json was actually loaded. A missing/corrupt
+    // library falls back to an empty list above, and treating that as "no
+    // references" would delete every image on disk.
+    if (libraryWasValid) this.cleanupOrphanAssets();
   }
 
   normalizeSettings() {
@@ -467,7 +471,9 @@ class Store {
       const mime = detectImageMime(buffer);
       if (!mime) throw new UserError('无法识别参考图格式，请选择 PNG、JPG 或 WebP。');
       const name = String(source.name || '参考图').trim().slice(0, 100) || '参考图';
-      return { buffer, mime, name, recordId: null, file };
+      const thumbFile = source.thumbFile && isManagedAssetName(source.thumbFile) && String(source.thumbFile).startsWith('thumb-')
+        ? source.thumbFile : null;
+      return { buffer, mime, name, recordId: null, file, thumbFile };
     }
     throw new UserError('参考图来源无效。');
   }
@@ -570,21 +576,41 @@ class Store {
     this.pruneEmptyAutoGroups();
     this.saveLibrary();
 
-    const referenced = new Set();
-    for (const record of this.library.records) {
-      if (record.file) referenced.add(record.file);
-      if (record.thumbFile) referenced.add(record.thumbFile);
-      for (const source of [...(Array.isArray(record.sources) ? record.sources : []), record.source].filter(Boolean)) {
-        if (source.file) referenced.add(source.file);
-      }
-    }
+    const referenced = collectReferencedAssets(this.library.records);
+    const candidates = new Set();
     for (const record of removed) {
-      for (const name of [record.file, record.thumbFile]) {
-        if (!name || referenced.has(name)) continue;
-        try { fs.rmSync(this.assetPath(name), { force: true }); } catch { /* best effort */ }
-      }
+      for (const name of collectRemovedAssetCandidates(record)) candidates.add(name);
+    }
+    for (const name of candidates) {
+      if (referenced.has(name)) continue;
+      try { fs.rmSync(this.assetPath(name), { force: true }); } catch { /* best effort */ }
     }
     return this.getPublicState();
+  }
+
+  /**
+   * Remove managed image/thumbnail/reference files that no library record
+   * references (for example leftovers from older versions or abandoned
+   * reference picks). Returns { removed, bytes }.
+   */
+  cleanupOrphanAssets() {
+    let names;
+    try { names = fs.readdirSync(this.assetsDir); } catch { return { removed: 0, bytes: 0 }; }
+    const orphans = findOrphanAssetNames(names, this.library.records);
+    let removed = 0;
+    let bytes = 0;
+    for (const name of orphans) {
+      try {
+        const full = this.assetPath(name);
+        const stat = fs.statSync(full);
+        if (!stat.isFile()) continue;
+        fs.rmSync(full, { force: true });
+        removed++;
+        bytes += stat.size;
+      } catch { /* best effort */ }
+    }
+    if (removed) console.log(`[assets] cleaned ${removed} orphan file(s), ${bytes} byte(s)`);
+    return { removed, bytes };
   }
 
   deleteGroup(id, options = {}) {

@@ -1146,7 +1146,7 @@
   function promptPayloadSources() {
     return state.sources.map(source => source.kind === 'record'
       ? { kind: 'record', recordId: source.recordId }
-      : { kind: 'upload', file: source.file, name: source.name });
+      : { kind: 'upload', file: source.file, thumbFile: source.thumbFile || null, name: source.name });
   }
 
   async function generate() {

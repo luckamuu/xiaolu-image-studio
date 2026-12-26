@@ -4,10 +4,10 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.3.0-3b82f6?style=flat-square" alt="release v1.3.0" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.3.1-3b82f6?style=flat-square" alt="release v1.3.1" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-31%20passed-22c55e?style=flat-square" alt="31 tests passed" />
+    <img src="https://img.shields.io/badge/tests-34%20passed-22c55e?style=flat-square" alt="34 tests passed" />
     <img src="https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20English%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="简体中文 / 繁體中文 / English / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.3.0**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.3.0-x64.exe`
+- 当前版本：**v1.3.1**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.3.1-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -143,7 +143,7 @@
 ```powershell
 pnpm install
 pnpm start        # 开发模式启动 Electron
-pnpm test         # 提示词模式/流式接口/更新状态机/服务商预设测试（当前 31 项全过）
+pnpm test         # 提示词模式/流式接口/更新状态机/服务商预设/资源清理测试（当前 34 项全过）
 pnpm dist         # 打包 x64 NSIS 安装包到 release/
 pnpm dist:dir     # 只生成 release/win-unpacked/
 pnpm dist:publish # 打包并发布到 GitHub Releases（需要 GH_TOKEN）
@@ -173,12 +173,19 @@ release/                  打包输出（已 gitignore）
 
 ### 本地测试
 
-- `pnpm test`：31 项测试，覆盖 OpenAI / Gemini / Anthropic 适配、多参考图、自定义比例、提示词 5 种模式与指令校验、三协议流式优化、更新状态机、服务商预设与模型归一化，以及错误信息不泄露 Key。
+- `pnpm test`：34 项测试，覆盖 OpenAI / Gemini / Anthropic 适配、多参考图、自定义比例、提示词 5 种模式与指令校验、三协议流式优化、更新状态机、服务商预设与模型归一化、资源引用与孤儿清理，以及错误信息不泄露 Key。
 - 另做过真实 Electron 联调（本地官方格式 mock server）：模型设置保存/读取、文生图、继续修改、多参考图、上传参考图、401 错误、手动模型、提示词优化（流式/模式切换/自定义要求/替换/追加/撤销/取消）、更新卡片与重启持久化。
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.3.0
+## 版本亮点 · v1.3.1
+
+- 修复「工作台删除了作品，`assets` 里还留着图片」：删除作品时现在会一并清理它引用的上传参考图（`up-*`）及对应缩略图。
+- 上传参考图的缩略图会随生成记录一起被引用；只有不再被任何作品引用时才会删除，仍被其它作品用到的参考图不会被误删。
+- 启动时自动清理 `assets/` 中未被 `library.json` 引用的遗留图片和缩略图（`library.json` 缺失或损坏时跳过清理）。
+- 测试 31 → 34：新增资源引用与孤儿清理测试。
+
+### v1.3.0 亮点
 
 - 模型设置新增「服务商」预设：图片模型可选 OpenAI / Google Gemini / 自定义代理；提示词模型可选 OpenAI / Google Gemini / Anthropic Claude / DeepSeek / 自定义代理。
 - 内置服务商自动带出官方 Base URL、接口协议和常见模型列表（GPT Image 2.6 / Gemini 3 Pro Image / Claude Sonnet / DeepSeek Chat 等），不用先点「加载模型」；也可以点「加载模型」验证连接并拉取账号实际可用列表。

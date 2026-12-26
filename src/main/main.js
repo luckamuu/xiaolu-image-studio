@@ -286,6 +286,7 @@ async function generateImages(event, payload) {
     kind: item.recordId ? 'record' : 'upload',
     ...(item.recordId ? { recordId: item.recordId } : {}),
     file: item.file,
+    ...(item.thumbFile ? { thumbFile: item.thumbFile } : {}),
     name: item.name
   }));
 
