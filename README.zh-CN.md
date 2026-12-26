@@ -4,7 +4,7 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.1-3b82f6?style=flat-square" alt="release v1.2.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.2-3b82f6?style=flat-square" alt="release v1.2.2" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-28%20passed-22c55e?style=flat-square" alt="28 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.2.1**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.2.1-x64.exe`
+- 当前版本：**v1.2.2**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.2.2-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -81,7 +81,7 @@
    - 点 **继续修改** 把该结果设为修改来源，改提示词后再生成；
    - 点 **对比原图** 查看第一张参考图，点 **下载** 导出图片。
 7. 顶栏切到 **图库** 管理作品：搜索、多选「移动到…」、删除、新建/重命名/删除分组、把卡片拖到左侧分组。点击卡片会回创作页并载入该作品。
-8. 想优化提示词：点提示词区域右上角的 **润色**，选一种优化方式（保守润色 / 细节扩写 / 精简提纯 / 英文提示词 / 按我的要求），预览后点 **替换原文** 或 **追加到原文**；可 **重新生成**，应用后可点 **撤销润色** 恢复原文。
+8. 想优化提示词：点提示词区域右上角的 **润色** 打开弹窗，选一种优化方式（保守润色 / 细节扩写 / 精简提纯 / 英文提示词 / 按我的要求），再点 **开始优化**；预览后点 **替换原文** 或 **追加到原文**。可 **重新生成**，应用后可点 **撤销润色** 恢复原文。
 9. 界面语言在右上角地球图标切换：简体中文 / 繁體中文 / English / 日本語。
 10. 升级：点右上角 **?** 打开「关于」→ **检查更新**；安装版启动时也会自动检查 GitHub Releases。
 
@@ -178,7 +178,13 @@ release/                  打包输出（已 gitignore）
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.2.1
+## 版本亮点 · v1.2.2
+
+- 提示词优化改为**手动开始**：点「润色」只打开优化弹窗，不再自动请求模型；选好优化方式后点「**开始优化**」才会开始。
+- 切换优化方式不会自动发送请求，只会清空旧结果并等待你再次点击「开始优化」。
+- 优化完成后按钮变为「重新生成」；只有已有结果时才显示「替换原文 / 追加到原文」。
+
+### v1.2.1 亮点
 
 - 提示词优化的等待反馈：识别推理模型流式返回的 `reasoning_content`（以及 Gemini 的 thought、Claude 的 `thinking_delta`）。等待时显示「**模型正在思考…**」与已用秒数（如 `12s`），正文开始输出时切换为「正在生成优化结果…」，不再把思考等待误认为卡住。
 - 说明：v1.2.0 其实也会生成同样的结果，只是推理阶段界面没有反馈。DeepSeek-V4.1-Flash 等推理型提示词模型本来就要先思考一段时间；想更快可以在「模型设置」里换成非推理型文本模型。

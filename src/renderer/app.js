@@ -1431,8 +1431,8 @@
       if (combined.length > MAX_PROMPT_CHARS) return '优化完成；原文加上结果超过 1000 字，只能「替换原文」或手动精简。';
       return '优化完成，确认后写入提示词。';
     }
-    if (lab.mode === 'custom' && !lab.instruction.trim()) return '填写你的要求后，点「重新生成」。';
-    return '选择一个优化方式开始。';
+    if (lab.mode === 'custom' && !lab.instruction.trim()) return '填写你的要求后，点「开始优化」。';
+    return '选择优化方式后，点「开始优化」。';
   }
 
   function openPromptLab() {
@@ -1472,7 +1472,6 @@
     setTimeout(() => {
       if (state.promptLab) $('.promptlab-modal').focus({ preventScroll: true });
     }, 70);
-    startPromptLabRequest();
   }
 
   function closePromptLab(options = {}) {
@@ -1529,9 +1528,17 @@
     const customReady = lab.mode !== 'custom' || !!lab.instruction.trim();
     const tooLong = result.length > MAX_PROMPT_CHARS;
     const combined = `${lab.original.trimEnd()}\n\n${result.trim()}`;
+    const hasResult = !!result.trim();
+    const startIdle = !hasResult && !lab.error;
     const canApply = !loading && !!result.trim() && !tooLong;
     const canAppend = canApply && combined.length <= MAX_PROMPT_CHARS;
-    $('#promptLabRetryBtn').disabled = loading || !customReady;
+    const retryBtn = $('#promptLabRetryBtn');
+    retryBtn.textContent = startIdle ? '开始优化' : '重新生成';
+    retryBtn.classList.toggle('btn-primary', startIdle);
+    retryBtn.classList.toggle('promptlab-ghost-btn', !startIdle);
+    retryBtn.disabled = loading || !customReady;
+    $('#promptLabApplyBtn').hidden = !hasResult;
+    $('#promptLabAppendBtn').hidden = !hasResult;
     $('#promptLabApplyBtn').disabled = !canApply;
     $('#promptLabAppendBtn').disabled = !canAppend;
     $('#promptLabStatus').textContent = promptLabStatusText(lab);
@@ -1566,8 +1573,7 @@
       updateBusyUi();
     }
     renderPromptLab();
-    if (mode !== 'custom' || lab.instruction.trim()) startPromptLabRequest();
-    else {
+    if (mode === 'custom') {
       const input = $('#promptLabInstruction');
       if (input) setTimeout(() => { if (state.promptLab) input.focus(); }, 30);
     }

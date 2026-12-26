@@ -527,7 +527,7 @@
         <span class="promptlab-mark" aria-hidden="true"><svg class="icon"><use href="#i-spark"/></svg></span>
         <div class="promptlab-heading-copy">
           <h2 id="promptLabTitle">优化提示词</h2>
-          <p id="promptLabDesc">先选一个优化方向；结果只会预览，确认后才会写入提示词。</p>
+          <p id="promptLabDesc">先选一个优化方向，点「开始优化」后才会请求模型；结果只是预览，确认后才会写入提示词。</p>
         </div>
       </div>
       <button class="modal-close" id="promptLabCloseBtn" type="button" aria-label="关闭优化提示词"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -581,9 +581,9 @@
       </div>
       <div class="promptlab-actions">
         <button class="btn promptlab-ghost-btn" id="promptLabCancelBtn" type="button">取消</button>
-        <button class="btn promptlab-ghost-btn" id="promptLabRetryBtn" type="button">重新生成</button>
-        <button class="btn promptlab-ghost-btn" id="promptLabAppendBtn" type="button" disabled>追加到原文</button>
-        <button class="btn btn-primary" id="promptLabApplyBtn" type="button" disabled>替换原文</button>
+        <button class="btn btn-primary" id="promptLabRetryBtn" type="button">开始优化</button>
+        <button class="btn promptlab-ghost-btn" id="promptLabAppendBtn" type="button" hidden disabled>追加到原文</button>
+        <button class="btn btn-primary" id="promptLabApplyBtn" type="button" hidden disabled>替换原文</button>
       </div>
     </footer>
   </section>

@@ -4,7 +4,7 @@
   <h1>小鹿絵境 · AI Image Studio</h1>
   <p>自分だけのローカル AI 画像制作ワークスペース。テキストからの画像生成、参考画像を使った編集、バージョン管理、グループ分けできるギャラリー、4 言語のインターフェースをひとつに。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.1-3b82f6?style=flat-square" alt="release v1.2.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.2-3b82f6?style=flat-square" alt="release v1.2.2" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-28%20passed-22c55e?style=flat-square" alt="28 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ Releases から最新版インストーラーをダウンロード](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 現在のバージョン：**v1.2.1**（Windows 10 / 11 · x64）
-- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.2.1-x64.exe`
+- 現在のバージョン：**v1.2.2**（Windows 10 / 11 · x64）
+- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.2.2-x64.exe`
 - インストーラーを実行し、インストール先を選択します。完了するとデスクトップとスタートメニューに「小鹿绘境」のショートカットが作成されます。
 - API Key はご自身で用意してください。クレジットや組み込みの Key は含まれていません。
 - インストーラーは**コード署名されていません**。Windows SmartScreen で「発行元不明」と表示されることがあります。信頼できる場合は「詳細情報 → 実行」を選んでください。対応する Release ページに SHA-256 を記載しています。
@@ -178,7 +178,13 @@ release/                  ビルド出力（gitignore 対象）
 - ギャラリー E2E（隔離コピー）：検索、グループ作成、名前変更、複数選択移動、ドラッグでの分類、グループ削除とファイル整理、解散、すべて選択して削除、空状態、同グループのバージョン切り替え。
 - UI 言語：简体 / 繁體 / English / 日本語 の切り替えと再読み込み後の維持。英語表示でメイン画面、モデル設定、ギャラリー、ダイアログのテキストと属性に翻訳漏れがないことを確認。
 
-## v1.2.1 のハイライト
+## v1.2.2 のハイライト
+
+- プロンプト最適化を**手動開始**に変更：「リライト」を押すと最適化ダイアログが開くだけで、モデルへのリクエストは送信されません。方法を選んで「**最適化を開始**」を押すと開始します。
+- 方法を切り替えても自動では送信されず、古い結果をクリアして「最適化を開始」の再クリックを待ちます。
+- 結果があるとボタンは「再生成」に変わり、「元の文を置き換える / 元の文に追加」は結果があるときだけ表示されます。
+
+### v1.2.1 のハイライト
 
 - プロンプト最適化の待機フィードバック：推論モデルがストリーミングで返す `reasoning_content`（および Gemini の thought、Claude の `thinking_delta`）を認識し、待機中は「**モデルが思考中…**」と経過秒数（例：`12s`）を表示、本文が始まると「最適化結果を生成中…」に切り替わります。思考時間をフリーズと勘違いしなくなりました。
 - 補足：v1.2.0 でも同じ結果は生成されていましたが、推論フェーズの進捗が画面に表示されていませんでした。DeepSeek-V4.1-Flash などの推論型プロンプトモデルはもともと思考に時間がかかります。速くしたい場合は「モデル設定」で非推論型のテキストモデルに切り替えてください。

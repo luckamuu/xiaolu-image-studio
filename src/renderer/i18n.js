@@ -359,7 +359,11 @@ const STRINGS = {
     "更新包签名校验失败，请到 GitHub Releases 手动下载安装包。": "更新包簽名校驗失敗，請到 GitHub Releases 手動下載安裝包。",
     "模型正在思考…": "模型正在思考…",
     "正在生成优化结果…": "正在生成優化結果…",
-    "模型正在思考，稍后会返回优化结果…": "模型正在思考，稍後會返回優化結果…"
+    "模型正在思考，稍后会返回优化结果…": "模型正在思考，稍後會返回優化結果…",
+    "开始优化": "開始優化",
+    "先选一个优化方向，点「开始优化」后才会请求模型；结果只是预览，确认后才会写入提示词。": "先選一個優化方向，點「開始優化」後才會請求模型；結果只是預覽，確認後才會寫入提示詞。",
+    "填写你的要求后，点「开始优化」。": "填寫你的要求後，點「開始優化」。",
+    "选择优化方式后，点「开始优化」。": "選擇優化方式後，點「開始優化」。"
   },
   "en": {
     "+ 添加": "+ Add",
@@ -717,7 +721,11 @@ const STRINGS = {
     "更新包签名校验失败，请到 GitHub Releases 手动下载安装包。": "Update signature verification failed. Download the installer from GitHub Releases.",
     "模型正在思考…": "The model is thinking…",
     "正在生成优化结果…": "Writing the optimized prompt…",
-    "模型正在思考，稍后会返回优化结果…": "The model is thinking; the optimized prompt will appear shortly…"
+    "模型正在思考，稍后会返回优化结果…": "The model is thinking; the optimized prompt will appear shortly…",
+    "开始优化": "Start optimizing",
+    "先选一个优化方向，点「开始优化」后才会请求模型；结果只是预览，确认后才会写入提示词。": "Pick a direction first. The model is only called after you click \"Start optimizing\"; the result is a preview until you confirm it.",
+    "填写你的要求后，点「开始优化」。": "Enter your instructions, then click \"Start optimizing\".",
+    "选择优化方式后，点「开始优化」。": "Pick an optimization style, then click \"Start optimizing\"."
   },
   "ja": {
     "+ 添加": "+ 追加",
@@ -1075,7 +1083,11 @@ const STRINGS = {
     "更新包签名校验失败，请到 GitHub Releases 手动下载安装包。": "更新パッケージの署名検証に失敗しました。GitHub Releases から手動でダウンロードしてください。",
     "模型正在思考…": "モデルが思考中…",
     "正在生成优化结果…": "最適化結果を生成中…",
-    "模型正在思考，稍后会返回优化结果…": "モデルが思考中です。まもなく最適化結果が表示されます…"
+    "模型正在思考，稍后会返回优化结果…": "モデルが思考中です。まもなく最適化結果が表示されます…",
+    "开始优化": "最適化を開始",
+    "先选一个优化方向，点「开始优化」后才会请求模型；结果只是预览，确认后才会写入提示词。": "最適化の方向を選んでください。「最適化を開始」を押すまでモデルにはリクエストしません。結果はプレビューのみで、確認するまでプロンプトには反映されません。",
+    "填写你的要求后，点「开始优化」。": "ご要望を入力して「最適化を開始」をクリックしてください。",
+    "选择优化方式后，点「开始优化」。": "最適化の方法を選んでから「最適化を開始」をクリックしてください。"
   }
 };
 const RAW_PATTERNS = [

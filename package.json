@@ -1,7 +1,7 @@
 {
   "name": "xiaoluhuijing-image-studio",
   "productName": "小鹿绘境",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "小鹿绘境 · AI 图像创作工作台，支持文生图、带图改图、继续修改、本地分组图库与四语言界面。",
   "repository": {
     "type": "git",

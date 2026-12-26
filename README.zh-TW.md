@@ -4,7 +4,7 @@
   <h1>小鹿繪境 · Xiaolu Huijing Image Studio</h1>
   <p>一個屬於你的本地 AI 圖像創作工作臺：文生圖、帶圖改圖、繼續修改、版本分組圖庫，四語言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.1-3b82f6?style=flat-square" alt="release v1.2.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.2.2-3b82f6?style=flat-square" alt="release v1.2.2" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-28%20passed-22c55e?style=flat-square" alt="28 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下載最新版安裝包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 當前版本：**v1.2.1**（Windows 10 / 11 · x64）
-- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.2.1-x64.exe`
+- 當前版本：**v1.2.2**（Windows 10 / 11 · x64）
+- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.2.2-x64.exe`
 - 雙擊安裝，選擇安裝目錄；安裝完成後會創建桌面和開始菜單快捷方式（「小鹿繪境」）。
 - 需要自己的 API Key，軟件不附帶任何額度或內置 Key。
 - 當前安裝包**未配置代碼簽名證書**；Windows SmartScreen 可能提示「未知發佈者」，可點「更多信息 → 仍要運行」。安裝包 SHA-256 會寫在對應 Release 的說明裡，可自行校驗。
@@ -178,7 +178,13 @@ release/                  打包輸出（已 gitignore）
 - 圖庫 E2E（臨時副本）：搜索、建組、重命名、多選移動、拖拽歸類、整組刪除 + 文件清理、解散、全選刪除、空狀態、同組版本切換。
 - 界面語言：簡體 / 繁體 / English / 日本語 切換與刷新保持；英文模式掃描主界面、模型設置、圖庫和彈窗的文案及屬性無漏翻。
 
-## 版本亮點 · v1.2.1
+## 版本亮點 · v1.2.2
+
+- 提示詞優化改為**手動開始**：點「潤色」只打開優化彈窗，不再自動請求模型；選好優化方式後點「**開始優化**」才會開始。
+- 切換優化方式不會自動發送請求，只會清空舊結果並等待你再次點擊「開始優化」。
+- 優化完成後按鈕變為「重新生成」；只有已有結果時才顯示「替換原文 / 追加到原文」。
+
+### v1.2.1 亮點
 
 - 提示詞優化的等待反饋：識別推理模型流式返回的 `reasoning_content`（以及 Gemini 的 thought、Claude 的 `thinking_delta`）。等待時顯示「**模型正在思考…**」與已用秒數（如 `12s`），正文開始輸出時切換為「正在生成優化結果…」，不再把思考等待誤認為卡住。
 - 說明：v1.2.0 其實也會生成同樣的結果，只是推理階段界面沒有反饋。DeepSeek-V4.1-Flash 等推理型提示詞模型本來就要先思考一段時間；想更快可以在「模型設置」裡換成非推理型文本模型。
