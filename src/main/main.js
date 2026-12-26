@@ -20,6 +20,7 @@ const { getProviderPresets } = require('./provider-presets');
 const { friendlyError, UserError, sanitizeText } = require('./providers/common');
 const { normalizeModel, sanitizeParams, validateBaseUrl } = require('./capabilities');
 const { Store, safeName, mimeFromName, extOf, PROVIDER_LABEL, padSeq } = require('./store');
+const { runPromptAgent: runPromptAgentCore } = require('./prompt-agent');
 
 app.setName('小鹿绘境');
 if (process.env.HUIJING_USER_DATA_DIR) {
@@ -31,6 +32,7 @@ let mainWindow = null;
 let store = null;
 let generationBusy = false;
 let activeRefine = null;
+let activeAgent = null;
 let updateController = null;
 const MAX_SOURCE_IMAGES = 8;
 
@@ -238,6 +240,42 @@ function registerIpc() {
     return { canceled: true };
   });
 
+  handle('prompt:runAgent', async (event, payload) => {
+    if (!payload || typeof payload !== 'object') throw new UserError('润色请求不完整。');
+    if (activeAgent) {
+      try { activeAgent.controller.abort(); } catch { /* already finished */ }
+    }
+    const controller = new AbortController();
+    const requestId = typeof payload.requestId === 'string' ? payload.requestId.slice(0, 120) : '';
+    const sender = event.sender;
+    const entry = { controller, requestId, sender };
+    activeAgent = entry;
+    const onEvent = data => {
+      if (controller.signal.aborted) return;
+      try {
+        if (!sender.isDestroyed()) sender.send('prompt:agentEvent', { ...data, requestId });
+      } catch { /* progress is best-effort */ }
+    };
+    try {
+      return await runPromptAgentRequest(payload, { signal: controller.signal, onEvent });
+    } catch (error) {
+      if (controller.signal.aborted) return { canceled: true, requestId };
+      throw error;
+    } finally {
+      if (activeAgent === entry) activeAgent = null;
+    }
+  });
+
+  handle('prompt:cancelAgent', async (_event, payload) => {
+    if (activeAgent) {
+      const requestId = payload && typeof payload.requestId === 'string' ? payload.requestId : '';
+      if (!requestId || !activeAgent.requestId || activeAgent.requestId === requestId) {
+        try { activeAgent.controller.abort(); } catch { /* already finished */ }
+      }
+    }
+    return { canceled: true };
+  });
+
   handle('update:getState', async () => updateController.getState());
   handle('update:check', async () => updateController.checkForUpdates(true));
   handle('update:download', async () => updateController.download());
@@ -369,6 +407,56 @@ async function refinePrompt(payload, options = {}) {
     });
     return { ...result, profileId: profile.id };
   } catch (error) {
+    throw providerFailure(error, profile.protocol, 'refine', apiKey);
+  }
+}
+
+async function runPromptAgentRequest(payload, options = {}) {
+  if (!payload || typeof payload !== 'object') throw new UserError('润色请求不完整。');
+  const profileId = payload.profileId || store.settings.assistantProfileId;
+  const profile = profileId ? store.getRawProfile(profileId) : null;
+  if (!profile || profile.role !== 'prompt') {
+    throw new UserError('请先在「模型设置」中配置提示词模型，再使用润色。');
+  }
+  const apiKey = store.decryptKey(profile);
+  const prompt = String(payload.prompt == null ? '' : payload.prompt).trim();
+  if (!prompt) throw new UserError('请先写下画面或修改想法，再使用润色。');
+  const modelId = payload.modelId || profile.selectedModel;
+  if (!modelId) throw new UserError('请先在「模型设置」中为提示词模型加载并选择模型。');
+  if (!(profile.models || []).some(model => model.id === modelId && model.kind === 'text')) {
+    throw new UserError('当前提示词模型不可用，请重新打开「模型设置」选择模型。');
+  }
+  const rawSources = Array.isArray(payload.sources) ? payload.sources : [];
+  let sources = [];
+  if (rawSources.length) sources = rawSources.slice(0, MAX_SOURCE_IMAGES).map(item => store.resolveSource(item));
+  const referenceCount = sources.length;
+  const cleanPayload = {
+    prompt,
+    mode: payload.mode,
+    instruction: typeof payload.instruction === 'string' ? payload.instruction : '',
+    answers: typeof payload.answers === 'string' ? payload.answers : '',
+    skipQuestions: payload.skipQuestions === true,
+    followUp: typeof payload.followUp === 'string' ? payload.followUp : '',
+    previousResult: typeof payload.previousResult === 'string' ? payload.previousResult : '',
+    spec: payload.spec && typeof payload.spec === 'object' ? payload.spec : null,
+    referenceCount
+  };
+  try {
+    return await runPromptAgentCore(cleanPayload, {
+      signal: options.signal,
+      onEvent: options.onEvent,
+      runStage: async ({ stage, prompt: stagePrompt, onDelta, onReasoning }) => {
+        const result = await providers.refinePrompt({
+          protocol: profile.protocol, profile, apiKey, modelId,
+          prompt: stagePrompt, mode: stage, instruction: '',
+          onDelta, onReasoning, signal: options.signal,
+          sources: sources.map(item => ({ buffer: item.buffer, mime: item.mime, name: item.name }))
+        });
+        return result.text;
+      }
+    });
+  } catch (error) {
+    if (error && error.isUserError) throw error;
     throw providerFailure(error, profile.protocol, 'refine', apiKey);
   }
 }

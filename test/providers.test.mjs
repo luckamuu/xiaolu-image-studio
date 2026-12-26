@@ -9,7 +9,7 @@ const openai = require('../src/main/providers/openai.js');
 const gemini = require('../src/main/providers/gemini.js');
 const anthropic = require('../src/main/providers/anthropic.js');
 const { friendlyError } = require('../src/main/providers/common.js');
-const { resolveRefineMode, normalizePromptMode, normalizeInstruction } = require('../src/main/prompt-modes.js');
+const { resolveRefineMode, normalizePromptMode, normalizeInstruction, PROMPT_MODE_IDS } = require('../src/main/prompt-modes.js');
 
 // A valid 1×1 transparent PNG, enough for SDK and response checks.
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -467,6 +467,26 @@ test('prompt modes: dedicated system prompts, custom instruction, validation and
   assert.match(custom.systemPrompt, /更偏日系胶片，保留人物不变/);
   assert.match(custom.systemPrompt, /用户优化要求/);
   assert.throws(() => resolveRefineMode('custom', '   '), /优化要求/);
+
+  // Agent stages are internal modes: resolvable by the orchestrator, never
+  // offered as user-facing pill choices.
+  assert.equal(PROMPT_MODE_IDS.includes('agent-plan'), false);
+  assert.equal(PROMPT_MODE_IDS.length, 5);
+  const planMode = resolveRefineMode('agent-plan', '');
+  assert.equal(planMode.id, 'agent-plan');
+  assert.equal(planMode.temperature, 0.1);
+  assert.match(planMode.systemPrompt, /mustKeep/);
+  assert.match(planMode.systemPrompt, /questions/);
+  const draftMode = resolveRefineMode('agent-draft', '');
+  assert.match(draftMode.systemPrompt, /「起草」步骤/);
+  assert.match(draftMode.systemPrompt, /只输出最终提示词/);
+  const checkMode = resolveRefineMode('agent-check', '');
+  assert.equal(checkMode.temperature, 0);
+  assert.match(checkMode.systemPrompt, /passed/);
+  const reviseMode = resolveRefineMode('agent-revise', '');
+  assert.match(reviseMode.systemPrompt, /「修订」步骤/);
+  const followupMode = resolveRefineMode('agent-followup', '');
+  assert.match(followupMode.systemPrompt, /「按要求修改」步骤/);
 });
 
 test('OpenAI-compatible: prompt optimization streams deltas and honours the selected mode', async () => {

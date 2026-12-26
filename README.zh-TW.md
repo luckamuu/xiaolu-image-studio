@@ -4,10 +4,10 @@
   <h1>小鹿繪境 · Xiaolu Huijing Image Studio</h1>
   <p>一個屬於你的本地 AI 圖像創作工作臺：文生圖、帶圖改圖、繼續修改、版本分組圖庫，四語言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.1-3b82f6?style=flat-square" alt="release v1.4.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.0-3b82f6?style=flat-square" alt="release v1.5.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-34%20passed-22c55e?style=flat-square" alt="34 tests passed" />
+    <img src="https://img.shields.io/badge/tests-39%20passed-22c55e?style=flat-square" alt="39 tests passed" />
     <img src="https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20English%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="簡體中文 / 繁體中文 / English / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下載最新版安裝包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 當前版本：**v1.4.1**（Windows 10 / 11 · x64）
-- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.4.1-x64.exe`
+- 當前版本：**v1.5.0**（Windows 10 / 11 · x64）
+- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.5.0-x64.exe`
 - 雙擊安裝，選擇安裝目錄；安裝完成後會創建桌面和開始菜單快捷方式（「小鹿繪境」）。
 - 需要自己的 API Key，軟件不附帶任何額度或內置 Key。
 - 當前安裝包**未配置代碼簽名證書**；Windows SmartScreen 可能提示「未知發佈者」，可點「更多信息 → 仍要運行」。安裝包 SHA-256 會寫在對應 Release 的說明裡，可自行校驗。
@@ -143,7 +143,7 @@
 ```powershell
 pnpm install
 pnpm start        # 開發模式啟動 Electron
-pnpm test         # 提示詞模式/流式接口/更新狀態機/服務商預設/資源清理測試（當前 34 項全過）
+pnpm test         # 提示詞模式/流式接口/更新狀態機/服務商預設/資源清理/潤色 Agent 測試（當前 39 項全過）
 pnpm dist         # 打包 x64 NSIS 安裝包到 release/
 pnpm dist:dir     # 只生成 release/win-unpacked/
 pnpm dist:publish # 打包並發佈到 GitHub Releases（需要 GH_TOKEN）
@@ -173,18 +173,18 @@ release/                  打包輸出（已 gitignore）
 
 ### 本地測試
 
-- `pnpm test`：34 項測試，覆蓋 OpenAI / Gemini / Anthropic 適配、多參考圖、自定義比例、提示詞 5 種模式與指令校驗、三協議流式優化、更新狀態機、服務商預設與模型正規化、資源引用與孤兒清理，以及錯誤信息不洩露 Key。
+- `pnpm test`：39 項測試，覆蓋 OpenAI / Gemini / Anthropic 適配、多參考圖、自定義比例、提示詞 5 種模式與指令校驗、三協議流式優化、更新狀態機、服務商預設與模型正規化、資源引用與孤兒清理、提示詞潤色 Agent 編排，以及錯誤信息不洩露 Key。
 - 另做過真實 Electron 聯調（本地官方格式 mock server）：模型設置保存/讀取、文生圖、繼續修改、多參考圖、上傳參考圖、401 錯誤、手動模型、提示詞優化（流式/模式切換/自定義要求/替換/追加/撤銷/取消）、更新卡片與重啟持久化。
 - 圖庫 E2E（臨時副本）：搜索、建組、重命名、多選移動、拖拽歸類、整組刪除 + 文件清理、解散、全選刪除、空狀態、同組版本切換。
 - 界面語言：簡體 / 繁體 / English / 日本語 切換與刷新保持；英文模式掃描主界面、模型設置、圖庫和彈窗的文案及屬性無漏翻。
 
-## 版本亮點 · v1.4.1
+## 版本亮點 · v1.5.0
 
-- 「保守潤色」升級為「**保真潤色**」：把使用者原文視為不可變更的規格，逐條對齊主體、數量、顏色、方位、服飾、動作、場景、光線、風格，以及所有否定與限制條件。
-- 明確「零新增」：禁止自行補充電影感、霧氣、光線、道具、鏡頭、畫質詞等原文沒寫的元素；也不把「可能 / 也許」改成確定，不擅自具體化模糊描述。
-- 修改已有圖片時保持克制：只寫使用者要求修改的部分，以及原文已有的「其餘保持不變」約束，不順手改構圖、姿態、五官、服飾或配色。
-- 保真規則涵蓋潤色、精簡、英文與自訂模式，並降低取樣溫度；「細節擴寫」明確提示會補充原文未寫的細節——想嚴格匹配請用「保真潤色」。
-- 34 項測試與提示詞潤色 E2E 全部通過。
+- 「優化提示詞」升級為「**提示詞潤色 Agent**」：不再是一次模型呼叫，而是由主程序編排的保真循環——理解並提取保真清單 → 有歧義先提問 → 起草 → 逐項核對 → 發現問題自動修訂（最多 2 次）→ 交付結果。
+- 保真清單可見：列出必須保留的事實與限制條件；可以在彈窗裡回答 Agent 的問題或跳過，出結果後還能繼續說「更強調暖光」讓它繼續修改。
+- 新增四步進度條、提問卡、清單標籤、核對結果與追問輸入框；結果必須由你確認才會替換或追加，不會自動改提示詞或開始生圖。
+- 沿用保真潤色規則：原文是不可變更的規格、零新增、數字 / 顏色 / 方位 / 否定等必須保留；「細節擴寫」仍會明確提示會補充原文未寫的細節。
+- 單元測試 34 → 39（新增 5 項 Agent 編排測試）；提示詞 Agent E2E 全部通過。
 
 ### v1.4.0 亮點
 

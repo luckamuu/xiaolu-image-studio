@@ -592,8 +592,8 @@
       <div class="promptlab-heading">
         <span class="promptlab-mark" aria-hidden="true"><svg class="icon"><use href="#i-spark"/></svg></span>
         <div class="promptlab-heading-copy">
-          <h2 id="promptLabTitle">优化提示词</h2>
-          <p id="promptLabDesc">先选一个优化方向，点「开始优化」后才会请求模型；结果只是预览，确认后才会写入提示词。</p>
+<h2 id="promptLabTitle">提示词润色 Agent</h2>
+<p id="promptLabDesc">Agent 会先理解你的描述、列出保真清单；有歧义先问你，再起草并逐项核对。确认后才会写入提示词。</p>
         </div>
       </div>
       <button class="modal-close" id="promptLabCloseBtn" type="button" aria-label="关闭优化提示词"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -625,20 +625,47 @@
         <div class="promptlab-custom-label"><label for="promptLabInstruction">你的优化要求</label><span id="promptLabInstructionCount">0 / 200</span></div>
         <input id="promptLabInstruction" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="例如：更有电影感，保留人物不变，画面更干净">
       </div>
-      <p class="promptlab-refnote" id="promptLabRefNote" hidden></p>
-      <div class="promptlab-grid">
-        <section class="promptlab-pane promptlab-original" aria-labelledby="promptLabOriginalTitle">
-          <header class="promptlab-pane-head"><span class="promptlab-pane-title" id="promptLabOriginalTitle">原始提示词</span><span class="promptlab-count" id="promptLabOriginalCount">0 / 1000</span></header>
-          <div class="promptlab-text" id="promptLabOriginal" data-no-i18n tabindex="0"></div>
-        </section>
-        <section class="promptlab-pane promptlab-result" aria-labelledby="promptLabResultTitle">
-          <header class="promptlab-pane-head"><span class="promptlab-pane-title" id="promptLabResultTitle">优化结果</span><span class="promptlab-count" id="promptLabResultCount">0 / 1000</span></header>
-          <div class="promptlab-text" id="promptLabResult" data-no-i18n tabindex="0" aria-live="polite"></div>
-          <div class="promptlab-empty" id="promptLabEmpty">还没有结果。</div>
-          <div class="promptlab-error" id="promptLabError" role="alert" hidden></div>
-        </section>
-      </div>
-    </div>
+<p class="promptlab-refnote" id="promptLabRefNote" hidden></p>
+<div class="promptlab-agent" id="promptLabAgent">
+<div class="pa-step" data-agent-step="plan"><span class="pa-num">1</span><span class="pa-label">理解描述</span></div>
+<span class="pa-arrow" aria-hidden="true">→</span>
+<div class="pa-step" data-agent-step="draft"><span class="pa-num">2</span><span class="pa-label">起草提示词</span></div>
+<span class="pa-arrow" aria-hidden="true">→</span>
+<div class="pa-step" data-agent-step="check"><span class="pa-num">3</span><span class="pa-label">逐项核对</span></div>
+<span class="pa-arrow" aria-hidden="true">→</span>
+<div class="pa-step" data-agent-step="deliver"><span class="pa-num">4</span><span class="pa-label">交付结果</span></div>
+</div>
+<div class="promptlab-grid">
+<section class="promptlab-pane promptlab-original" aria-labelledby="promptLabOriginalTitle">
+<header class="promptlab-pane-head"><span class="promptlab-pane-title" id="promptLabOriginalTitle">原始提示词</span><span class="promptlab-count" id="promptLabOriginalCount">0 / 1000</span></header>
+<div class="promptlab-text" id="promptLabOriginal" data-no-i18n tabindex="0"></div>
+<div class="promptlab-spec" id="promptLabSpec" hidden>
+<div class="promptlab-spec-head"><span class="promptlab-spec-title">保真清单</span><span class="promptlab-spec-count" id="promptLabSpecCount"></span></div>
+<div class="promptlab-spec-body" id="promptLabSpecBody"></div>
+</div>
+</section>
+<section class="promptlab-pane promptlab-result" aria-labelledby="promptLabResultTitle">
+<header class="promptlab-pane-head"><span class="promptlab-pane-title" id="promptLabResultTitle">优化结果</span><span class="promptlab-count" id="promptLabResultCount">0 / 1000</span></header>
+<div class="promptlab-questions" id="promptLabQuestions" hidden>
+<div class="promptlab-questions-head"><span class="promptlab-questions-icon" aria-hidden="true">?</span><strong>需要你确认</strong></div>
+<p>回答后 Agent 会继续起草并核对；不回答也可以跳过，让它按现有描述直接写。</p>
+<ol id="promptLabQuestionsList"></ol>
+</div>
+<div class="promptlab-text" id="promptLabResult" data-no-i18n tabindex="0" aria-live="polite"></div>
+<div class="promptlab-empty" id="promptLabEmpty">还没有结果。</div>
+<div class="promptlab-error" id="promptLabError" role="alert" hidden></div>
+<div class="promptlab-check" id="promptLabCheck" hidden></div>
+</section>
+</div>
+<div class="promptlab-chat" id="promptLabChat" hidden>
+<label class="promptlab-chat-label" id="promptLabChatLabel" for="promptLabReply"></label>
+<div class="promptlab-chat-row">
+<input id="promptLabReply" type="text" maxlength="800" autocomplete="off" spellcheck="false" placeholder="告诉 Agent 你想怎么改…">
+<button class="btn btn-primary" id="promptLabReplyBtn" type="button">发送</button>
+<button class="btn promptlab-ghost-btn" id="promptLabSkipQuestionsBtn" type="button" hidden>跳过问题，直接继续</button>
+</div>
+</div>
+</div>
     <footer class="promptlab-foot">
       <div class="promptlab-statuswrap">
         <span class="promptlab-status-dot" id="promptLabStatusDot"></span>

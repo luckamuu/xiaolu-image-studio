@@ -23,6 +23,13 @@ ipcRenderer.on('prompt:refineDelta', (_event, payload) => {
   }
 });
 
+const promptAgentListeners = new Set();
+ipcRenderer.on('prompt:agentEvent', (_event, payload) => {
+  for (const listener of Array.from(promptAgentListeners)) {
+    try { listener(payload); } catch { /* a listener error must not break others */ }
+  }
+});
+
 const updateListeners = new Set();
 ipcRenderer.on('update:status', (_event, state) => {
   for (const listener of Array.from(updateListeners)) {
@@ -50,6 +57,13 @@ contextBridge.exposeInMainWorld('huijing', {
   generate: payload => invoke('library:generate', payload),
   refinePrompt: payload => invoke('prompt:refine', payload),
   cancelRefine: requestId => invoke('prompt:cancelRefine', { requestId }),
+  runPromptAgent: payload => invoke('prompt:runAgent', payload),
+  cancelPromptAgent: requestId => invoke('prompt:cancelAgent', { requestId }),
+  onPromptAgentEvent: callback => {
+    if (typeof callback !== 'function') return () => {};
+    promptAgentListeners.add(callback);
+    return () => promptAgentListeners.delete(callback);
+  },
   onProgress: callback => {
     if (typeof callback !== 'function') return () => {};
     progressListeners.add(callback);

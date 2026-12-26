@@ -238,18 +238,88 @@
 .promptlab-ghost-btn:hover:not(:disabled) { background: #f3f6fd; border-color: #c8d4e9; color: #34425e; }
 .promptlab-actions .btn:disabled { opacity: .45; cursor: default; transform: none; filter: none; box-shadow: none; }
 
+/* ============ Prompt-polish agent ============ */
+.promptlab-agent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid #e1e8f5;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f8faff 0%, #f6f9ff 100%);
+}
+.pa-step { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: #9aa6bb; font-size: 10px; font-weight: 650; white-space: nowrap; }
+.pa-num { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border: 1px solid #d6e0ef; border-radius: 50%; background: #fff; color: #8d9ab1; font-size: 8px; font-weight: 760; font-variant-numeric: tabular-nums; }
+.pa-step.is-active { color: #3c55c7; }
+.pa-step.is-active .pa-num { border-color: #4d68f4; background: #4d68f4; color: #fff; box-shadow: 0 0 0 3px rgba(76, 104, 244, .13); animation: promptlab-pulse 1s ease-in-out infinite; }
+.pa-step.is-done { color: #3e7f6c; }
+.pa-step.is-done .pa-num { border-color: #b5e2d2; background: #e8f8f1; color: #149671; animation: none; }
+.pa-step.is-warning { color: #9c6a26; }
+.pa-step.is-warning .pa-num { border-color: #efd9b6; background: #fff8eb; color: #bd822b; animation: none; }
+.pa-arrow { flex: none; color: #c6d0e1; font-size: 11px; line-height: 1; }
+.promptlab-spec {
+  flex: none;
+  max-height: 126px;
+  overflow-y: auto;
+  padding: 9px 12px 10px;
+  border-top: 1px dashed #dfe7f3;
+  background: #f4f8ff;
+  scrollbar-width: thin;
+  scrollbar-color: #d6deed transparent;
+}
+.promptlab-spec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.promptlab-spec-title { color: #4058b8; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; }
+.promptlab-spec-count { color: #8a9dbe; font-size: 9.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.promptlab-spec-body { margin-top: 5px; display: flex; flex-direction: column; gap: 5px; }
+.promptlab-spec-group b { display: block; margin-bottom: 1px; color: #8292b0; font-size: 9px; font-weight: 700; letter-spacing: .04em; }
+.promptlab-spec-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.promptlab-spec-tag { display: inline-block; max-width: 100%; padding: 2px 7px; border: 1px solid #dfe8f8; border-radius: 6px; background: #fff; color: #4c5d7e; font-size: 9.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.promptlab-spec-empty { color: #8f9cb4; font-size: 10px; line-height: 1.55; }
+.promptlab-questions { flex: 1; min-height: 190px; overflow-y: auto; padding: 13px 15px 14px; scrollbar-width: thin; scrollbar-color: #d6deed transparent; }
+.promptlab-questions-head { display: flex; align-items: center; gap: 7px; color: #7a531b; font-size: 12px; }
+.promptlab-questions-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 7px; background: #fff3de; color: #bd812a; font-size: 11px; font-weight: 780; }
+.promptlab-questions-head strong { font-weight: 730; }
+.promptlab-questions p { margin: 7px 0 8px; color: #8a765b; font-size: 10.5px; line-height: 1.6; }
+.promptlab-questions ol { margin: 0; padding-left: 19px; color: #36435e; font-size: 12px; line-height: 1.75; }
+.promptlab-questions li + li { margin-top: 4px; }
+.promptlab-check { flex: none; margin: 0 12px 12px; padding: 8px 11px; border-radius: 11px; font-size: 10.5px; line-height: 1.6; }
+.promptlab-check.is-ok { border: 1px solid #c5e8da; background: #f0faf6; color: #267b65; }
+.promptlab-check.is-warning { border: 1px solid #f0ddbd; background: #fff8ec; color: #8d5f22; }
+.promptlab-check-title { font-weight: 700; }
+.promptlab-check ul { margin: 4px 0 0; padding-left: 17px; }
+.promptlab-check li + li { margin-top: 2px; }
+.promptlab-check .ok-mark { margin-right: 4px; font-weight: 800; }
+.promptlab-chat { margin: 10px 0 4px; padding: 9px 11px 10px; border: 1px solid #dfe8f6; border-radius: 13px; background: #f8faff; }
+.promptlab-chat-label { display: block; margin-bottom: 6px; color: #5d6f9c; font-size: 10.5px; font-weight: 680; }
+.promptlab-chat-row { display: flex; align-items: center; gap: 7px; }
+.promptlab-chat input { flex: 1; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid #d9e2f1; border-radius: 10px; background: #fff; color: #2c3853; font-family: var(--font); font-size: 12px; outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
+.promptlab-chat input:focus { border-color: #8ea5f9; box-shadow: 0 0 0 3px rgba(67, 100, 247, .085); }
+.promptlab-chat input::placeholder { color: #a2adc0; }
+.promptlab-chat input:disabled { background: #f3f6fb; color: #9aa5b9; }
+.promptlab-chat .btn { flex: none; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 11.5px; }
+.promptlab-chat .btn:disabled { opacity: .45; cursor: default; }
+.promptlab-modal[data-state="awaiting"] .promptlab-status-dot { background: #d89a3e; box-shadow: 0 0 0 3px rgba(216, 154, 62, .14); }
+.promptlab-modal[data-state="awaiting"] .promptlab-status { color: #8e6a30; }
+
 @keyframes promptlab-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
 @keyframes promptlab-pulse { 0%, 100% { transform: scale(.85); opacity: .7; } 50% { transform: scale(1.08); opacity: 1; } }
 
 @media (max-width: 980px) {
   .promptlab-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .promptlab-grid { grid-template-columns: 1fr; }
+  .promptlab-agent { gap: 4px; padding-left: 9px; padding-right: 9px; }
+  .pa-step { gap: 4px; font-size: 9px; }
 }
 @media (max-height: 790px) {
   .promptlab-head { padding-top: 16px; padding-bottom: 12px; }
   .promptlab-modal { max-height: calc(100vh - 32px); }
   .promptlab-pane { min-height: 205px; }
   .promptlab-text { min-height: 150px; max-height: 190px; }
+  .promptlab-agent { margin-bottom: 8px; padding-top: 6px; padding-bottom: 6px; }
+  .promptlab-spec { max-height: 86px; }
+  .promptlab-questions { min-height: 150px; }
+  .promptlab-chat { margin-top: 8px; padding-top: 7px; padding-bottom: 8px; }
   .promptlab-foot { padding-top: 10px; padding-bottom: 11px; }
 }
 

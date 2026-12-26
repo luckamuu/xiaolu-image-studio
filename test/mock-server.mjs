@@ -18,6 +18,60 @@ const KEYS = { openai: 'mock-openai-key', gemini: 'mock-gemini-key', anthropic: 
 const REFINED = '雨夜的海边灯塔，暖金色窗光穿透薄雾，深蓝与青色冷暖对比，电影感构图，细节丰富。';
 const REFINED_PARTS = [REFINED.slice(0, 22), REFINED.slice(22)];
 
+function openAIUserText(body) {
+  const messages = body && Array.isArray(body.messages) ? body.messages : [];
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role !== 'user') continue;
+    const content = messages[i].content;
+    if (typeof content === 'string') return content;
+    if (Array.isArray(content)) return content.filter(part => part && part.type === 'text').map(part => part.text || '').join('\n');
+  }
+  return '';
+}
+
+function openAIAgentStage(body) {
+  const messages = body && Array.isArray(body.messages) ? body.messages : [];
+  const system = messages.filter(message => message.role === 'system')
+    .map(message => typeof message.content === 'string' ? message.content : '')
+    .join('\n');
+  if (system.includes('「理解与提取」步骤')) return 'plan';
+  if (system.includes('「保真核对」步骤')) return 'check';
+  if (system.includes('「修订」步骤')) return 'revise';
+  if (system.includes('「按要求修改」步骤')) return 'followup';
+  if (system.includes('「起草」步骤')) return 'draft';
+  return '';
+}
+
+function openAIAgentReply(stage, userText) {
+  if (stage === 'plan') {
+    const asking = userText.includes('改一下它');
+    return JSON.stringify({
+      summary: '雨夜的海边灯塔，暖金色窗光，薄雾与冷暖对比。',
+      mustKeep: ['雨夜的海边灯塔', '暖金色窗光', '薄雾', '深蓝与青色冷暖对比'],
+      constraints: ['只改表达，不添加原文没有的元素', '保留原意'],
+      questions: asking ? ['“它”指的是哪一张参考图或哪一个对象？'] : []
+    });
+  }
+  if (stage === 'draft') {
+    if (userText.includes('【模拟修订】')) return '模拟修订草稿：一只白猫坐在窗台。';
+    return REFINED;
+  }
+  if (stage === 'check') {
+    const failed = userText.includes('模拟修订草稿') && !userText.includes('模拟修订修订版');
+    return JSON.stringify(failed
+      ? { passed: false, issues: ['新增了原文没有的“草稿”内容'], summary: '发现问题，需要修订' }
+      : { passed: true, issues: [], summary: '核对通过' });
+  }
+  if (stage === 'revise') return '模拟修订修订版：一只白猫坐在窗台。';
+  if (stage === 'followup') return '后续修订版：雨夜的海边灯塔，暖金色窗光照亮薄雾。';
+  return REFINED;
+}
+
+function splitAgentParts(text) {
+  const mid = Math.max(1, Math.ceil(text.length / 2));
+  return [text.slice(0, mid), text.slice(mid)].filter(Boolean);
+}
+
 let requests = [];
 let imageCounter = 0;
 let messageCounter = 0;
@@ -110,12 +164,15 @@ const server = http.createServer(async (req, res) => {
       const messages = jsonBody && Array.isArray(jsonBody.messages) ? jsonBody.messages : [];
       const hasImage = messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'));
       if (hasImage) return sendJson(res, 400, { error: { message: 'image_url is not supported by this model', type: 'invalid_request_error' } });
+      const agentStage = openAIAgentStage(jsonBody);
+      const agentText = agentStage ? openAIAgentReply(agentStage, openAIUserText(jsonBody)) : null;
+      const agentParts = agentText ? splitAgentParts(agentText) : REFINED_PARTS;
       if (jsonBody && jsonBody.stream === true) {
         res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
         // Reasoning models stream their chain of thought before the answer.
         res.write('data: ' + JSON.stringify({ id: 'chatcmpl_mock_stream', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: jsonBody.model || 'mock-text', choices: [{ index: 0, delta: { role: 'assistant', reasoning_content: '先理解画面，' }, finish_reason: null }] }) + '\n\n');
         await delay(160);
-        for (const part of REFINED_PARTS) {
+        for (const part of agentParts) {
           res.write('data: ' + JSON.stringify({ id: 'chatcmpl_mock_stream', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: jsonBody.model || 'mock-text', choices: [{ index: 0, delta: { content: part }, finish_reason: null }] }) + '\n\n');
           await delay(40);
         }
@@ -130,7 +187,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         id: 'chatcmpl_mock_' + messageCounter, object: 'chat.completion', created: Math.floor(Date.now() / 1000),
         model: (jsonBody && jsonBody.model) || 'mock-text',
-        choices: [{ index: 0, message: { role: 'assistant', content: REFINED }, finish_reason: 'stop' }],
+        choices: [{ index: 0, message: { role: 'assistant', content: agentText || REFINED }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 21, completion_tokens: 36, total_tokens: 57 }
       });
     }

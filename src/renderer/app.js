@@ -1425,22 +1425,147 @@
     }, 500);
   }
 
+  function createPromptLabSteps() {
+    return { plan: 'pending', draft: 'pending', check: 'pending', deliver: 'pending' };
+  }
+
+  function resetPromptLabRun(lab) {
+    lab.result = '';
+    lab.error = '';
+    lab.loading = false;
+    lab.requestId = null;
+    lab.startedAt = 0;
+    lab.thinkingChars = 0;
+    lab.phase = 'connecting';
+    lab.spec = null;
+    lab.questions = [];
+    lab.awaiting = false;
+    lab.check = null;
+    lab.passed = false;
+    lab.issues = [];
+    lab.summary = '';
+    lab.revisions = 0;
+    lab.checkRounds = 0;
+    lab.reply = '';
+    lab.answersGiven = '';
+    lab.skipQuestions = false;
+    lab.step = '';
+    lab.steps = createPromptLabSteps();
+  }
+
+  function setPromptLabLabel(el, text) {
+    if (!el) return;
+    if (el.dataset.promptLabSource === text) return;
+    el.dataset.promptLabSource = text;
+    el.textContent = text;
+  }
+
   function promptLabStatusText(lab) {
     if (lab.loading) {
       if (lab.phase === 'thinking') return '模型正在思考…';
-      if (lab.phase === 'streaming') return '正在生成优化结果…';
-      return '正在优化提示词…';
+      if (lab.phase === 'planning') return '正在理解你的描述，提取保真清单…';
+      if (lab.phase === 'drafting') return '正在起草提示词…';
+      if (lab.phase === 'checking') return '正在逐项核对原文…';
+      if (lab.phase === 'streaming') return '正在生成提示词…';
+      if (lab.phase === 'revising') return '核对发现问题，正在自动修订…';
+      return '正在准备 Agent…';
     }
-    if (lab.error) return '本次优化没有成功，可以重试或换一种方式。';
+    if (lab.awaiting) return 'Agent 需要你先确认下面的问题。';
+    if (lab.error) return 'Agent 这次没有完成，可以重试。';
     const result = String(lab.result || '');
     if (result.trim()) {
       if (result.length > MAX_PROMPT_CHARS) return '优化结果超过 1000 字，暂时不能写入；请改用「精简提纯」，或手动复制需要的部分。';
       const combined = `${lab.original.trimEnd()}\n\n${result.trim()}`;
       if (combined.length > MAX_PROMPT_CHARS) return '优化完成；原文加上结果超过 1000 字，只能「替换原文」或手动精简。';
-      return '优化完成，确认后写入提示词。';
+      if (lab.check && lab.passed === false) return 'Agent 核对仍有问题，可以查看提示后继续修改，或自行决定是否应用。';
+      return 'Agent 核对通过，确认后写入提示词。';
     }
     if (lab.mode === 'custom' && !lab.instruction.trim()) return '填写你的要求后，点「开始优化」。';
-    return '选择优化方式后，点「开始优化」。';
+    return '选择优化方向后，点「开始优化」，Agent 会理解、起草并核对。';
+  }
+
+  function renderPromptLabSpec(lab) {
+    const box = $('#promptLabSpec');
+    const body = $('#promptLabSpecBody');
+    const count = $('#promptLabSpecCount');
+    if (!box || !body || !count) return;
+    if (!lab.spec) {
+      box.hidden = true;
+      body.textContent = '';
+      return;
+    }
+    box.hidden = false;
+    const spec = lab.spec;
+    const mustKeep = Array.isArray(spec.mustKeep) ? spec.mustKeep : [];
+    const constraints = Array.isArray(spec.constraints) ? spec.constraints : [];
+    count.textContent = mustKeep.length + constraints.length ? String(mustKeep.length + constraints.length) : '';
+    body.textContent = '';
+    if (!mustKeep.length && !constraints.length) {
+      const empty = document.createElement('div');
+      empty.className = 'promptlab-spec-empty';
+      empty.textContent = '没有单独提取到要点，Agent 会直接按原文处理。';
+      body.appendChild(empty);
+      return;
+    }
+    for (const [items, labelText] of [[mustKeep, '必须保留'], [constraints, '限制条件']]) {
+      if (!items.length) continue;
+      const group = document.createElement('div');
+      group.className = 'promptlab-spec-group';
+      const label = document.createElement('b');
+      label.textContent = labelText;
+      const tags = document.createElement('div');
+      tags.className = 'promptlab-spec-tags';
+      for (const item of items) {
+        const tag = document.createElement('span');
+        tag.className = 'promptlab-spec-tag';
+        tag.textContent = item;
+        tags.appendChild(tag);
+      }
+      group.appendChild(label);
+      group.appendChild(tags);
+      body.appendChild(group);
+    }
+  }
+
+  function renderPromptLabCheck(lab) {
+    const el = $('#promptLabCheck');
+    if (!el) return;
+    const result = String(lab.result || '').trim();
+    if (!lab.check || !result || lab.awaiting) {
+      el.hidden = true;
+      el.textContent = '';
+      return;
+    }
+    el.hidden = false;
+    el.textContent = '';
+    const passed = lab.check.passed === true;
+    el.classList.toggle('is-ok', passed);
+    el.classList.toggle('is-warning', !passed);
+    if (passed) {
+      const mark = document.createElement('span');
+      mark.className = 'ok-mark';
+      mark.textContent = '✓';
+      const title = document.createElement('span');
+      title.className = 'promptlab-check-title';
+      title.textContent = '核对通过';
+      el.appendChild(mark);
+      el.appendChild(title);
+      return;
+    }
+    const title = document.createElement('div');
+    title.className = 'promptlab-check-title';
+    title.textContent = '核对仍有问题';
+    el.appendChild(title);
+    const issues = Array.isArray(lab.check.issues) ? lab.check.issues : [];
+    if (issues.length) {
+      const list = document.createElement('ul');
+      for (const issue of issues) {
+        const li = document.createElement('li');
+        li.textContent = issue;
+        list.appendChild(li);
+      }
+      el.appendChild(list);
+    }
   }
 
   function openPromptLab() {
@@ -1464,16 +1589,13 @@
       mode: savedPromptMode(),
       instruction: '',
       original: prompt,
-      result: '',
-      error: '',
-      loading: false,
-      requestId: null,
-      refCount: state.sources.length,
-      startedAt: 0,
-      thinkingChars: 0,
-      phase: 'connecting'
+      refCount: state.sources.length
     };
+    resetPromptLabRun(state.promptLab);
+    state.promptLab.reply = '';
     $('#promptLabInstruction').value = '';
+    const replyInput = $('#promptLabReply');
+    if (replyInput) replyInput.value = '';
     renderPromptLab();
     $('#promptLabModal').classList.add('open');
     $('#promptLabModal').setAttribute('aria-hidden', 'false');
@@ -1487,7 +1609,7 @@
     if (!lab) return;
     stopPromptLabTimer();
     if (lab.loading && lab.requestId) {
-      try { api.cancelRefine(lab.requestId).catch(() => {}); } catch { /* ignore */ }
+      try { api.cancelPromptAgent(lab.requestId).catch(() => {}); } catch { /* ignore */ }
     }
     state.promptLab = null;
     state.refining = false;
@@ -1505,7 +1627,9 @@
     if (!lab || !modal) return;
     const loading = !!lab.loading;
     const result = String(lab.result || '');
-    modal.dataset.state = loading ? 'loading' : lab.error ? 'error' : result.trim() ? 'done' : 'idle';
+    const awaiting = !!lab.awaiting && !loading;
+    const showQuestions = awaiting && Array.isArray(lab.questions) && lab.questions.length > 0;
+    modal.dataset.state = loading ? 'loading' : lab.error ? 'error' : awaiting ? 'awaiting' : result.trim() ? 'done' : 'idle';
     $$('#promptLabModal [data-prompt-mode]').forEach(button => {
       const active = button.dataset.promptMode === lab.mode;
       button.classList.toggle('is-active', active);
@@ -1521,39 +1645,82 @@
     refNote.textContent = lab.refCount ? '已带上参考图一起理解；仅支持视觉的提示词模型能看到图片。' : '';
     $('#promptLabOriginal').textContent = lab.original;
     $('#promptLabOriginalCount').textContent = `${lab.original.length} / ${MAX_PROMPT_CHARS}`;
+    $$('#promptLabAgent .pa-step').forEach(el => {
+      const status = lab.steps && lab.steps[el.dataset.agentStep] || 'pending';
+      el.classList.toggle('is-active', status === 'active');
+      el.classList.toggle('is-done', status === 'done');
+      el.classList.toggle('is-warning', status === 'warning');
+    });
+    renderPromptLabSpec(lab);
+    const questionsEl = $('#promptLabQuestions');
+    if (questionsEl) {
+      questionsEl.hidden = !showQuestions;
+      if (showQuestions) {
+        const list = $('#promptLabQuestionsList');
+        list.textContent = '';
+        for (const question of lab.questions) {
+          const li = document.createElement('li');
+          li.textContent = question;
+          list.appendChild(li);
+        }
+      }
+    }
     const resultEl = $('#promptLabResult');
+    resultEl.hidden = showQuestions;
     resultEl.textContent = result;
-    resultEl.classList.toggle('is-streaming', loading);
+    resultEl.classList.toggle('is-streaming', loading && lab.phase === 'streaming');
     $('#promptLabResultCount').textContent = `${result.length} / ${MAX_PROMPT_CHARS}`;
     const empty = $('#promptLabEmpty');
-    empty.hidden = !!result || !!lab.error;
-    empty.textContent = loading
-      ? (lab.phase === 'thinking' ? '模型正在思考，稍后会返回优化结果…' : '正在等待模型返回结果…')
-      : '还没有结果。';
+    const showEmpty = !result.trim() && !lab.error && !showQuestions;
+    empty.hidden = !showEmpty;
+    if (showEmpty) {
+      if (loading) setPromptLabLabel(empty, 'Agent 正在工作，请稍候…');
+      else if (lab.mode === 'custom' && !lab.instruction.trim()) setPromptLabLabel(empty, '填写你的优化要求，再让 Agent 开始。');
+      else setPromptLabLabel(empty, 'Agent 还没有开始。');
+    }
     const errorEl = $('#promptLabError');
     errorEl.hidden = !lab.error;
     errorEl.textContent = lab.error || '';
+    renderPromptLabCheck(lab);
+    const hasResult = !!result.trim();
     const customReady = lab.mode !== 'custom' || !!lab.instruction.trim();
     const tooLong = result.length > MAX_PROMPT_CHARS;
     const combined = `${lab.original.trimEnd()}\n\n${result.trim()}`;
-    const hasResult = !!result.trim();
-    const startIdle = !hasResult && !lab.error;
-    const canApply = !loading && !!result.trim() && !tooLong;
+    const startIdle = !hasResult && !lab.error && !awaiting && !loading;
+    const canApply = !loading && hasResult && !tooLong && !lab.error;
     const canAppend = canApply && combined.length <= MAX_PROMPT_CHARS;
     const retryBtn = $('#promptLabRetryBtn');
-    retryBtn.textContent = startIdle ? '开始优化' : '重新生成';
+    retryBtn.hidden = awaiting;
+    setPromptLabLabel(retryBtn, loading ? 'Agent 正在工作…' : startIdle ? '开始优化' : '重新生成');
     retryBtn.classList.toggle('btn-primary', startIdle);
     retryBtn.classList.toggle('promptlab-ghost-btn', !startIdle);
-    retryBtn.disabled = loading || !customReady;
+    retryBtn.disabled = loading || awaiting || !customReady;
     $('#promptLabApplyBtn').hidden = !hasResult;
     $('#promptLabAppendBtn').hidden = !hasResult;
     $('#promptLabApplyBtn').disabled = !canApply;
     $('#promptLabAppendBtn').disabled = !canAppend;
-    $('#promptLabStatus').textContent = promptLabStatusText(lab);
+    setPromptLabLabel($('#promptLabStatus'), promptLabStatusText(lab));
     const elapsed = $('#promptLabElapsed');
     if (elapsed) {
       elapsed.hidden = !loading || !lab.startedAt;
       elapsed.textContent = loading && lab.startedAt ? formatPromptLabElapsed(lab.startedAt) : '';
+    }
+    const showChat = awaiting || (!loading && hasResult && !lab.error);
+    const chat = $('#promptLabChat');
+    if (chat) chat.hidden = !showChat;
+    if (showChat) {
+      const chatLabel = $('#promptLabChatLabel');
+      setPromptLabLabel(chatLabel, awaiting ? '你的回答（也可以留空，直接跳过）' : '继续告诉 Agent 怎么改');
+      const replyInput = $('#promptLabReply');
+      if (replyInput) {
+        if (document.activeElement !== replyInput || replyInput.value !== lab.reply) replyInput.value = lab.reply;
+        replyInput.disabled = loading;
+      }
+      setPromptLabLabel($('#promptLabReplyBtn'), awaiting ? '回答并继续' : '发送');
+      const replyBtn = $('#promptLabReplyBtn');
+      if (replyBtn) replyBtn.disabled = loading || !lab.reply.trim();
+      const skipBtn = $('#promptLabSkipQuestionsBtn');
+      if (skipBtn) skipBtn.hidden = !awaiting;
     }
   }
 
@@ -1564,17 +1731,11 @@
     stopPromptLabTimer();
     const requestId = lab.requestId;
     const wasLoading = lab.loading;
-    lab.mode = mode;
-    lab.result = '';
-    lab.error = '';
-    lab.requestId = null;
-    lab.loading = false;
-    lab.startedAt = 0;
-    lab.thinkingChars = 0;
-    lab.phase = 'connecting';
     if (wasLoading && requestId) {
-      try { api.cancelRefine(requestId).catch(() => {}); } catch { /* ignore */ }
+      try { api.cancelPromptAgent(requestId).catch(() => {}); } catch { /* ignore */ }
     }
+    lab.mode = mode;
+    resetPromptLabRun(lab);
     try { if (mode !== 'custom') localStorage.setItem(PROMPT_MODE_STORAGE_KEY, mode); } catch { /* storage may be unavailable */ }
     if (wasLoading) {
       state.refining = false;
@@ -1587,7 +1748,7 @@
     }
   }
 
-  function startPromptLabRequest() {
+  function startPromptLabRequest(kind = 'fresh') {
     const lab = state.promptLab;
     if (!lab || lab.loading) return;
     const prompt = lab.original.trim();
@@ -1605,10 +1766,67 @@
       openApiModal({ focusRole: 'prompt' });
       return;
     }
-    const requestId = `pl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const answerText = lab.reply.trim();
+    if (kind === 'answers' && !answerText) return;
+    if (kind === 'followup' && (!answerText || !String(lab.result || '').trim())) return;
+    if (kind === 'answers' || kind === 'skip') {
+      if (!lab.spec) kind = 'fresh';
+    }
+    const requestId = `pla-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const payload = {
+      requestId,
+      profileId: context.assistant.id,
+      modelId: context.assistant.selectedModel,
+      prompt,
+      sources: promptPayloadSources(),
+      mode: lab.mode,
+      instruction: lab.mode === 'custom' ? lab.instruction.trim() : ''
+    };
+    if (kind === 'fresh') {
+      resetPromptLabRun(lab);
+      lab.step = 'plan';
+    } else if (kind === 'answers' || kind === 'skip') {
+      payload.spec = lab.spec;
+      payload.answers = kind === 'answers' ? answerText : '';
+      payload.skipQuestions = kind === 'skip';
+      if (kind === 'answers') lab.answersGiven = answerText;
+      else lab.answersGiven = '';
+      lab.skipQuestions = kind === 'skip';
+      lab.result = '';
+      lab.error = '';
+      lab.check = null;
+      lab.passed = false;
+      lab.issues = [];
+      lab.summary = '';
+      lab.revisions = 0;
+      lab.checkRounds = 0;
+      lab.awaiting = false;
+      lab.questions = [];
+      lab.reply = '';
+      lab.step = 'draft';
+      lab.steps = { plan: 'done', draft: 'pending', check: 'pending', deliver: 'pending' };
+    } else if (kind === 'followup') {
+      payload.previousResult = lab.result;
+      payload.followUp = answerText;
+      payload.spec = lab.spec;
+      payload.answers = lab.answersGiven || '';
+      payload.skipQuestions = lab.skipQuestions === true;
+      lab.result = '';
+      lab.error = '';
+      lab.check = null;
+      lab.passed = false;
+      lab.issues = [];
+      lab.summary = '';
+      lab.revisions = 0;
+      lab.checkRounds = 0;
+      lab.awaiting = false;
+      lab.questions = [];
+      lab.reply = '';
+      lab.phase = 'connecting';
+      lab.step = 'draft';
+      lab.steps = { plan: 'done', draft: 'pending', check: 'pending', deliver: 'pending' };
+    }
     lab.loading = true;
-    lab.result = '';
-    lab.error = '';
     lab.requestId = requestId;
     lab.startedAt = Date.now();
     lab.thinkingChars = 0;
@@ -1617,29 +1835,62 @@
     updateBusyUi();
     renderPromptLab();
     startPromptLabTimer();
-    api.refinePrompt({
-      requestId,
-      profileId: context.assistant.id,
-      modelId: context.assistant.selectedModel,
-      prompt,
-      sources: promptPayloadSources(),
-      mode: lab.mode,
-      instruction: lab.mode === 'custom' ? lab.instruction.trim() : ''
-    }).then(result => {
+    api.runPromptAgent(payload).then(result => {
       if (state.promptLab !== lab || lab.requestId !== requestId) return;
       stopPromptLabTimer();
       lab.loading = false;
       lab.requestId = null;
       lab.phase = 'done';
-      if (result && result.canceled) {
-        lab.result = '';
-      } else {
-        lab.result = String((result && result.text) || '').slice(0, 4000);
-      }
-      lab.error = '';
       state.refining = false;
       updateBusyUi();
+      if (result && result.canceled) {
+        lab.phase = 'connecting';
+        renderPromptLab();
+        return;
+      }
+      if (result && result.status === 'awaiting_answers') {
+        lab.awaiting = true;
+        lab.questions = Array.isArray(result.questions) ? result.questions : [];
+        lab.spec = result.spec || lab.spec;
+        lab.result = '';
+        lab.error = '';
+        lab.phase = 'awaiting';
+        lab.step = '';
+        lab.steps.plan = 'done';
+      } else if (result && result.status === 'done') {
+        lab.awaiting = false;
+        lab.questions = [];
+        lab.spec = result.spec || lab.spec;
+        lab.result = String(result.result || lab.result || '');
+        lab.passed = !!result.passed;
+        lab.issues = Array.isArray(result.issues) ? result.issues : [];
+        lab.summary = result.summary || '';
+        lab.check = { passed: lab.passed, issues: lab.issues.slice(), summary: lab.summary };
+        lab.revisions = Number(result.revisions) || 0;
+        lab.checkRounds = Number(result.checkRounds) || 0;
+        lab.error = '';
+        lab.phase = 'done';
+        lab.step = '';
+        lab.steps.plan = 'done';
+        lab.steps.draft = 'done';
+        lab.steps.check = lab.passed ? 'done' : 'warning';
+        lab.steps.deliver = lab.passed ? 'done' : 'warning';
+      } else {
+        lab.result = String((result && result.text) || lab.result || '');
+        lab.phase = 'done';
+        lab.steps.draft = 'done';
+        lab.steps.check = 'done';
+        lab.steps.deliver = 'done';
+      }
       renderPromptLab();
+      if (lab.awaiting) {
+        setTimeout(() => {
+          if (state.promptLab === lab) {
+            const replyInput = $('#promptLabReply');
+            if (replyInput) replyInput.focus({ preventScroll: true });
+          }
+        }, 30);
+      }
     }).catch(error => {
       if (state.promptLab !== lab || lab.requestId !== requestId) return;
       stopPromptLabTimer();
@@ -1647,43 +1898,94 @@
       lab.requestId = null;
       lab.phase = 'error';
       lab.error = (error && error.message) || '提示词润色失败，请重试。';
+      if (lab.step && lab.steps && lab.steps[lab.step] === 'active') lab.steps[lab.step] = 'warning';
       state.refining = false;
       updateBusyUi();
       renderPromptLab();
     });
   }
 
-  function handleRefineDelta(payload) {
+  function handlePromptAgentEvent(payload) {
     const lab = state.promptLab;
     if (!lab || !payload || lab.requestId !== payload.requestId) return;
-    const delta = typeof payload.delta === 'string' ? payload.delta : '';
-    if (!delta) return;
-    if (payload.kind === 'reasoning') {
-      lab.thinkingChars = (lab.thinkingChars || 0) + delta.length;
-      if (!lab.result && lab.phase !== 'thinking') {
+    if (payload.type === 'thinking') {
+      if (lab.loading) {
         lab.phase = 'thinking';
-        const statusEl = $('#promptLabStatus');
-        if (statusEl) statusEl.textContent = promptLabStatusText(lab);
-        const empty = $('#promptLabEmpty');
-        if (empty) {
-          empty.hidden = false;
-          empty.textContent = '模型正在思考，稍后会返回优化结果…';
-        }
+        setPromptLabLabel($('#promptLabStatus'), promptLabStatusText(lab));
       }
       return;
     }
-    if (lab.phase !== 'streaming') {
-      lab.phase = 'streaming';
-      const statusEl = $('#promptLabStatus');
-      if (statusEl) statusEl.textContent = promptLabStatusText(lab);
+    if (payload.type === 'plan') {
+      lab.spec = payload.spec || lab.spec;
+      lab.questions = Array.isArray(payload.questions) ? payload.questions : [];
+      renderPromptLab();
+      return;
     }
-    lab.result = (lab.result || '') + delta;
-    const resultEl = $('#promptLabResult');
-    if (!resultEl) return;
-    resultEl.textContent = lab.result;
-    resultEl.scrollTop = resultEl.scrollHeight;
-    $('#promptLabResultCount').textContent = `${lab.result.length} / ${MAX_PROMPT_CHARS}`;
-    $('#promptLabEmpty').hidden = true;
+    if (payload.type === 'stage') {
+      const stage = payload.stage;
+      if (stage === 'plan') {
+        if (payload.status === 'running') { lab.step = 'plan'; lab.steps.plan = 'active'; lab.phase = 'planning'; }
+        else if (payload.status === 'done') { if (lab.step === 'plan') lab.step = ''; lab.steps.plan = 'done'; }
+        else if (payload.status === 'error') { lab.steps.plan = 'warning'; }
+      } else if (stage === 'draft') {
+        if (payload.status === 'running') {
+          lab.step = 'draft'; lab.steps.draft = 'active'; lab.phase = 'drafting';
+          lab.result = ''; lab.check = null; lab.passed = false; lab.issues = []; lab.summary = '';
+          lab.awaiting = false; lab.questions = [];
+        } else if (payload.status === 'done') {
+          lab.steps.draft = 'done';
+          if (typeof payload.text === 'string' && payload.text) lab.result = payload.text;
+        } else if (payload.status === 'error') { lab.steps.draft = 'warning'; }
+      } else if (stage === 'check') {
+        if (payload.status === 'running') { lab.step = 'check'; lab.steps.check = 'active'; lab.phase = 'checking'; }
+        else if (payload.status === 'done') { lab.steps.check = 'done'; if (lab.step === 'check') lab.step = ''; }
+        else if (payload.status === 'warning') { lab.steps.check = 'warning'; }
+      } else if (stage === 'revise') {
+        if (payload.status === 'running') {
+          lab.step = 'revise'; lab.steps.check = 'active'; lab.phase = 'revising';
+          lab.result = ''; lab.check = null; lab.passed = false; lab.issues = []; lab.summary = '';
+        } else if (payload.status === 'done') {
+          if (typeof payload.text === 'string' && payload.text) lab.result = payload.text;
+        }
+      } else if (stage === 'deliver') {
+        lab.step = 'deliver';
+        lab.steps.deliver = payload.status === 'done' ? 'done' : 'warning';
+      }
+      renderPromptLab();
+      return;
+    }
+    if (payload.type === 'delta') {
+      if (payload.stage === 'draft' || payload.stage === 'revise') {
+        lab.result = (lab.result || '') + (payload.delta || '');
+        lab.phase = 'streaming';
+        const resultEl = $('#promptLabResult');
+        if (resultEl) {
+          resultEl.textContent = lab.result;
+          resultEl.classList.add('is-streaming');
+          resultEl.scrollTop = resultEl.scrollHeight;
+        }
+        const count = $('#promptLabResultCount');
+        if (count) count.textContent = `${lab.result.length} / ${MAX_PROMPT_CHARS}`;
+        const empty = $('#promptLabEmpty');
+        if (empty) empty.hidden = true;
+        const checkEl = $('#promptLabCheck');
+        if (checkEl) checkEl.hidden = true;
+        setPromptLabLabel($('#promptLabStatus'), promptLabStatusText(lab));
+      }
+      return;
+    }
+    if (payload.type === 'check') {
+      lab.check = {
+        passed: !!payload.passed,
+        issues: Array.isArray(payload.issues) ? payload.issues : [],
+        summary: payload.summary || ''
+      };
+      lab.passed = !!payload.passed;
+      lab.issues = lab.check.issues;
+      lab.summary = payload.summary || '';
+      lab.checkRounds = Number(payload.round) || lab.checkRounds || 1;
+      renderPromptLab();
+    }
   }
 
   function applyPromptLab(kind) {
@@ -1711,12 +2013,33 @@
     if (!lab) return;
     const next = String(value || '').slice(0, 200);
     if (lab.instruction === next) return;
+    const wasLoading = lab.loading;
+    const requestId = lab.requestId;
+    if (wasLoading && requestId) {
+      try { api.cancelPromptAgent(requestId).catch(() => {}); } catch { /* ignore */ }
+    }
     lab.instruction = next;
-    if (lab.result || lab.error) {
-      lab.result = '';
-      lab.error = '';
+    resetPromptLabRun(lab);
+    if (wasLoading) {
+      state.refining = false;
+      updateBusyUi();
     }
     renderPromptLab();
+  }
+
+  function updatePromptLabReply(value) {
+    const lab = state.promptLab;
+    if (!lab) return;
+    lab.reply = String(value || '').slice(0, 800);
+    const replyBtn = $('#promptLabReplyBtn');
+    if (replyBtn) replyBtn.disabled = lab.loading || !lab.reply.trim();
+  }
+
+  function submitPromptLabReply() {
+    const lab = state.promptLab;
+    if (!lab || lab.loading || !lab.reply.trim()) return;
+    if (lab.awaiting) startPromptLabRequest('answers');
+    else if (String(lab.result || '').trim()) startPromptLabRequest('followup');
   }
 
   /* ============================================================
@@ -2500,6 +2823,14 @@
       event.preventDefault();
       if (state.promptLab && !state.promptLab.loading) startPromptLabRequest();
     });
+    $('#promptLabReply').addEventListener('input', event => updatePromptLabReply(event.target.value));
+    $('#promptLabReply').addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      submitPromptLabReply();
+    });
+    $('#promptLabReplyBtn').addEventListener('click', submitPromptLabReply);
+    $('#promptLabSkipQuestionsBtn').addEventListener('click', () => startPromptLabRequest('skip'));
     $('#changeSourceBtn').addEventListener('click', pickSource);
     $('#addSourceBtn').addEventListener('click', pickSource);
     $('#resetSourceBtn').addEventListener('click', () => resetSource(true));
@@ -2841,7 +3172,7 @@
       updateLoaderSubText();
       updateFooterCount();
     });
-    api.onRefineDelta(payload => handleRefineDelta(payload));
+    api.onPromptAgentEvent(payload => handlePromptAgentEvent(payload));
     api.onUpdateStatus(status => handleUpdateStatus(status));
   }
 
