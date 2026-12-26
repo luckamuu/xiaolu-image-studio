@@ -427,7 +427,16 @@ const STRINGS = {
     "Agent 这次没有完成，可以重试。": "Agent 這次沒有完成，可以重試。",
     "Agent 核对仍有问题，可以查看提示后继续修改，或自行决定是否应用。": "Agent 核對仍有問題，可以查看提示後繼續修改，或自行決定是否套用。",
     "Agent 核对通过，确认后写入提示词。": "Agent 核對通過，確認後寫入提示詞。",
-    "选择优化方向后，点「开始优化」，Agent 会理解、起草并核对。": "選擇優化方向後，點「開始優化」，Agent 會理解、起草並核對。"
+    "选择优化方向后，点「开始优化」，Agent 会理解、起草并核对。": "選擇優化方向後，點「開始優化」，Agent 會理解、起草並核對。",
+    "留空＝每次随机。填同一串数字，配合相同提示词和参数，更容易复现同一画面。": "留空＝每次隨機。填同一串數字，配合相同提示詞和參數，更容易復現同一畫面。",
+    "正在生成": "正在生成",
+    "正在创作新版本": "正在創作新版本",
+    "正在创作第一张作品": "正在創作第一張作品",
+    "正在生成新版本…": "正在生成新版本…",
+    "正在生成第一张作品…": "正在生成第一張作品…",
+    "生成中": "生成中",
+    "示例预览": "示例預覽",
+    "留空＝每次随机；相同数字 + 相同设置更容易复现。": "留空＝每次隨機；相同數字 + 相同設定更容易復現。"
   },
   "en": {
     "+ 添加": "+ Add",
@@ -853,7 +862,16 @@ const STRINGS = {
     "Agent 这次没有完成，可以重试。": "The agent didn't finish. You can retry.",
     "Agent 核对仍有问题，可以查看提示后继续修改，或自行决定是否应用。": "The agent's check still reports issues. Review them and ask for more changes, or apply anyway.",
     "Agent 核对通过，确认后写入提示词。": "The agent's check passed. Confirm to use the prompt.",
-    "选择优化方向后，点「开始优化」，Agent 会理解、起草并核对。": "Pick a direction and click Start optimizing — the agent will understand, draft and check."
+    "选择优化方向后，点「开始优化」，Agent 会理解、起草并核对。": "Pick a direction and click Start optimizing — the agent will understand, draft and check.",
+    "留空＝每次随机。填同一串数字，配合相同提示词和参数，更容易复现同一画面。": "Leave empty for a random result. Reuse the same number with the same prompt and settings to reproduce a similar image.",
+    "正在生成": "Generating",
+    "正在创作新版本": "Creating a new version",
+    "正在创作第一张作品": "Creating your first work",
+    "正在生成新版本…": "Generating a new version…",
+    "正在生成第一张作品…": "Generating your first work…",
+    "生成中": "Generating",
+    "示例预览": "Sample preview",
+    "留空＝每次随机；相同数字 + 相同设置更容易复现。": "Leave empty for random; reuse the same number and settings to reproduce."
   },
   "ja": {
     "+ 添加": "+ 追加",
@@ -1279,7 +1297,16 @@ const STRINGS = {
     "Agent 这次没有完成，可以重试。": "Agent は今回完了できませんでした。再試行できます。",
     "Agent 核对仍有问题，可以查看提示后继续修改，或自行决定是否应用。": "Agent の照合でも問題が残っています。内容を確認して追加修正を依頼するか、そのまま適用するか選んでください。",
     "Agent 核对通过，确认后写入提示词。": "Agent の照合に合格しました。確認するとプロンプトに反映します。",
-    "选择优化方向后，点「开始优化」，Agent 会理解、起草并核对。": "最適化の方向を選んで「最適化を開始」を押すと、Agent が理解・起草・照合を行います。"
+    "选择优化方向后，点「开始优化」，Agent 会理解、起草并核对。": "最適化の方向を選んで「最適化を開始」を押すと、Agent が理解・起草・照合を行います。",
+    "留空＝每次随机。填同一串数字，配合相同提示词和参数，更容易复现同一画面。": "空欄なら毎回ランダム。同じ数字を同じプロンプト・設定で使うと、同じような画面を再現しやすくなります。",
+    "正在生成": "生成中",
+    "正在创作新版本": "新しいバージョンを制作中",
+    "正在创作第一张作品": "最初の作品を制作中",
+    "正在生成新版本…": "新しいバージョンを生成中…",
+    "正在生成第一张作品…": "最初の作品を生成中…",
+    "生成中": "生成中",
+    "示例预览": "サンプルプレビュー",
+    "留空＝每次随机；相同数字 + 相同设置更容易复现。": "空欄なら毎回ランダム。同じ数字と設定で再現しやすくなります。"
   }
 };
 const RAW_PATTERNS = [

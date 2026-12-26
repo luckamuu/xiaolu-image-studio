@@ -76,6 +76,7 @@ let requests = [];
 let imageCounter = 0;
 let messageCounter = 0;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const IMAGE_DELAY = Math.min(20000, Math.max(50, Number(process.env.MOCK_IMAGE_DELAY_MS || 220)));
 
 function redact(value, depth = 0) {
   if (depth > 8) return value;
@@ -193,7 +194,7 @@ const server = http.createServer(async (req, res) => {
     }
     if ((p === '/openai/v1/images/generations' || p === '/openai/v1/images/edits') && req.method === 'POST') {
       if (!openaiAuthOk(req)) return sendJson(res, 401, { error: { message: 'Incorrect API key provided: sk-mock...wrong', type: 'invalid_request_error' } });
-      await delay(220);
+      await delay(IMAGE_DELAY);
       entry.responseImage = fixtureNames[imageCounter % fixtureNames.length];
       return sendJson(res, 200, { created: Math.floor(Date.now() / 1000), data: [{ b64_json: nextImage() }] });
     }
@@ -216,9 +217,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'POST' && /^v1(?:beta)?\/models\/[^:]+:generateContent$/.test(remainder)) {
         if (!geminiAuthOk(req, url)) return sendJson(res, 401, { error: { code: 401, message: 'API key not valid. Please pass a valid API key.', status: 'UNAUTHENTICATED' } });
-        await delay(200);
         const model = decodeURIComponent(remainder.split('/')[2].replace(/:generateContent$/, ''));
         if (!/image|nano[-_ ]?banana/i.test(model)) {
+          await delay(200);
           messageCounter++;
           return sendJson(res, 200, {
             candidates: [{ content: { role: 'model', parts: [{ text: REFINED }] }, finishReason: 'STOP', index: 0 }],
@@ -226,6 +227,7 @@ const server = http.createServer(async (req, res) => {
             modelVersion: model
           });
         }
+        await delay(IMAGE_DELAY);
         entry.responseImage = fixtureNames[imageCounter % fixtureNames.length];
         const image = nextImage();
         return sendJson(res, 200, {

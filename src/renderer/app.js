@@ -429,7 +429,7 @@
       html += `<label>输出格式<select data-adv="format" aria-label="输出格式">${caps.formats.map(item => `<option value="${escapeHTML(item.value)}">${escapeHTML(item.label)}</option>`).join('')}</select></label>`;
     }
     if (caps.seed) {
-      html += '<label>种子<input data-adv="seed" type="text" inputmode="numeric" maxlength="10" placeholder="随机" aria-label="随机种子"></label>';
+      html += '<label>种子<input data-adv="seed" type="text" inputmode="numeric" maxlength="10" placeholder="随机" aria-label="随机种子" aria-describedby="seedHint"></label>';
     }
     const fields = $('#advancedFields');
     fields.innerHTML = html;
@@ -496,6 +496,8 @@
     const seedInput = $('#advancedFields [data-adv="seed"]');
     if (seedInput && seedInput !== document.activeElement) seedInput.value = state.params.seed || '';
     if (seedInput) seedInput.disabled = busy;
+    const seedHint = $('#seedHint');
+    if (seedHint) seedHint.hidden = !caps.seed;
 
     const fieldCount = (caps.qualities.length ? 1 : 0) + (caps.formats.length ? 1 : 0) + (caps.seed ? 1 : 0);
     $('#advancedToggle').hidden = fieldCount === 0;
@@ -565,12 +567,17 @@
     }
     $('#artStage').classList.toggle('is-loading', state.generating);
     $('#emptyLayer').hidden = !!record || state.generating;
-    $('#stageCard').classList.toggle('is-empty', !record && !state.generating);
+    const generating = !!state.generating;
+    $('#stageCard').classList.toggle('is-generating', generating);
+    $('#stageCard').classList.toggle('is-empty', !record && !generating);
 
     const chip = $('#resultChip');
     chip.classList.toggle('is-original', !!record && !comparing && !sources.length);
     chip.classList.toggle('is-compare', comparing);
-    if (!record) {
+    if (generating) {
+      $('#resultChipText').textContent = '正在生成';
+      $('#resultChipStrong').textContent = record ? '正在创作新版本' : '正在创作第一张作品';
+    } else if (!record) {
       $('#resultChipText').textContent = '准备开始';
       $('#resultChipStrong').textContent = '等待第一张作品';
     } else if (comparing) {
@@ -600,16 +607,23 @@
     cont.disabled = contDisabled;
     cont.title = contTitle;
 
-    $('#stageTitle').textContent = record ? record.title : '等待你的第一张作品';
-    $('#stageDesc').textContent = record ? record.prompt : '示例画面仅作展示，不会加入本地图库。';
-    let meta = '';
-    if (!record) {
-      meta = '<span class="meta-pill">示例预览</span>';
+    if (generating) {
+      $('#stageTitle').textContent = record ? '正在生成新版本…' : '正在生成第一张作品…';
+      const promptText = String(state.promptDraft || '').replace(/\s+/g, ' ').trim();
+      $('#stageDesc').textContent = promptText || '请保持窗口打开';
+      $('#stageMeta').innerHTML = '<span class="meta-pill">生成中</span>';
     } else {
-      meta = recordMetaParts(record).map(part => `<span class="meta-pill">${escapeHTML(part)}</span>`).join('');
-      if (record.durationMs) meta += `<span class="meta-time">${icon('clock')}${escapeHTML(formatDuration(record.durationMs))}</span>`;
+      $('#stageTitle').textContent = record ? record.title : '等待你的第一张作品';
+      $('#stageDesc').textContent = record ? record.prompt : '示例画面仅作展示，不会加入本地图库。';
+      let meta = '';
+      if (!record) {
+        meta = '<span class="meta-pill">示例预览</span>';
+      } else {
+        meta = recordMetaParts(record).map(part => `<span class="meta-pill">${escapeHTML(part)}</span>`).join('');
+        if (record.durationMs) meta += `<span class="meta-time">${icon('clock')}${escapeHTML(formatDuration(record.durationMs))}</span>`;
+      }
+      $('#stageMeta').innerHTML = meta;
     }
-    $('#stageMeta').innerHTML = meta;
   }
 
   function groupName(groupId) {
