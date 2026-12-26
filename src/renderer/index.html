@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="model-settings.css">
 <link rel="stylesheet" href="gallery.css">
 <link rel="stylesheet" href="prompt-update.css">
+<link rel="stylesheet" href="empty-state.css">
 <link rel="stylesheet" href="i18n.css">
 </head>
 <body>
@@ -234,15 +235,60 @@
           <div class="art-frame" id="artFrame" role="img" aria-label="当前结果预览"></div>
         </div>
         <div class="empty-layer" id="emptyLayer">
-          <div class="empty-copy">
-            <span class="empty-kicker"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>示例灵感 · 不是生成结果</span>
-            <h2 class="empty-title">从一句话，或一张图开始。</h2>
-            <p class="empty-desc">配置模型，写下画面；或选择一张图，让 AI 在它的基础上继续修改。</p>
-            <div class="empty-actions">
-              <button class="empty-btn-primary" id="emptyApiBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>配置模型</button>
-              <button class="empty-btn-ghost" id="emptyPickBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>选择参考图</button>
+          <div class="es-hero">
+            <div class="es-copy">
+              <span class="es-kicker"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>开始你的第一张作品</span></span>
+              <h2 class="es-title">从一句话，或一张图开始。</h2>
+              <p class="es-desc">配置模型，写下画面；或选择一张图，让 AI 在它的基础上继续修改。</p>
+              <div class="es-actions">
+                <button class="es-btn es-btn-primary" id="emptyApiBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>配置模型</button>
+                <button class="es-btn es-btn-ghost" id="emptyPickBtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>选择参考图</button>
+              </div>
+              <div class="es-steps" aria-hidden="true">
+                <span><b>01</b>配置模型</span><span class="es-step-line"></span>
+                <span><b>02</b>写下画面</span><span class="es-step-line"></span>
+                <span><b>03</b>生成第一张图</span>
+              </div>
+              <div class="es-quick">
+                <span>试试</span>
+                <button type="button" class="es-quick-chip" data-empty-sample="0">极光之夜</button>
+                <button type="button" class="es-quick-chip" data-empty-sample="1">国风山水海报</button>
+                <button type="button" class="es-quick-chip" data-empty-sample="2">奶油风产品图</button>
+              </div>
+            </div>
+            <div class="es-visual" aria-hidden="true">
+              <span class="es-halo"></span><span class="es-halo es-halo-warm"></span>
+              <div class="es-card es-card-back" id="emptyArtBack" data-no-i18n></div>
+              <div class="es-card es-card-front">
+                <div class="es-card-art" id="emptyArtMain" data-no-i18n></div>
+                <span class="es-card-tag">示例灵感</span>
+                <div class="es-card-caption"><div><strong>极光之夜</strong><small>示例画面 · 仅作展示</small></div><span>3:2 · 2K</span></div>
+              </div>
+              <div class="es-prompt-bubble">
+                <span class="es-bubble-spark" aria-hidden="true">✦</span>
+                <div><small>你的描述</small><p>极光下的海边灯塔，翡翠绿光带横跨深蓝夜空，暖色灯塔光束点亮海面，保留礁石与构图，电影感画面。</p></div>
+              </div>
+              <span class="es-left-hint"><span>←</span>在左侧写下提示词</span>
             </div>
           </div>
+          <div class="es-inspo">
+            <div class="es-inspo-head"><h3>不知道画什么？试试这些方向</h3><span>示例内容 · 仅作展示</span></div>
+            <div class="es-inspo-grid">
+              <button class="es-sample" type="button" data-empty-sample="0">
+                <span class="es-sample-thumb"><span class="es-sample-art" id="emptySample1" data-no-i18n></span><span class="es-sample-tag">示例</span></span>
+                <span class="es-sample-meta"><small>电影感 · 冷色调</small><strong>极光之夜</strong><span class="es-sample-prompt">极光下的海边灯塔，翡翠绿光带横跨深蓝夜空，暖色灯塔光束点亮海面，保留礁石与构图，电影感画面。</span></span>
+              </button>
+              <button class="es-sample" type="button" data-empty-sample="1">
+                <span class="es-sample-thumb es-sample-alt1"><svg viewBox="0 0 118 102" preserveAspectRatio="none" aria-hidden="true"><circle cx="82" cy="25" r="10" fill="#f3d6a7"/><path d="M0 78 Q20 55 39 69 T74 59 T118 72 V102 H0Z" fill="#7fa998" opacity=".74"/><path d="M0 88 Q24 68 46 82 T88 76 T118 86 V102 H0Z" fill="#59847b" opacity=".8"/><path d="M12 78 Q35 44 58 31 Q73 52 64 79Z" fill="#e9eee3" opacity=".8"/></svg><span class="es-sample-tag">示例</span></span>
+                <span class="es-sample-meta"><small>插画 · 留白</small><strong>国风山水海报</strong><span class="es-sample-prompt">国风青绿山水海报：层叠远山、缭绕云雾、一枚暖色落日，大面积留白，细腻的宣纸质感。</span></span>
+              </button>
+              <button class="es-sample" type="button" data-empty-sample="2">
+                <span class="es-sample-thumb es-sample-alt2"><i class="es-sample-tag">示例</i></span>
+                <span class="es-sample-meta"><small>商业摄影 · 暖光</small><strong>奶油风产品图</strong><span class="es-sample-prompt">奶油风产品摄影：极简米白背景，柔和侧光与自然投影，干净通透，高级质感。</span></span>
+              </button>
+            </div>
+          </div>
+          <div class="es-footnote">示例画面仅作展示，不会加入本地图库。</div>
         </div>
         <div class="stage-error" id="stageError" role="alert" hidden>
           <span class="stage-error-icon" aria-hidden="true">!</span>

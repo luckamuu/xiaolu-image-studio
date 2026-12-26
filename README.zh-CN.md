@@ -4,7 +4,7 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.3.1-3b82f6?style=flat-square" alt="release v1.3.1" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.0-3b82f6?style=flat-square" alt="release v1.4.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-34%20passed-22c55e?style=flat-square" alt="34 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.3.1**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.3.1-x64.exe`
+- 当前版本：**v1.4.0**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.4.0-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -178,7 +178,14 @@ release/                  打包输出（已 gitignore）
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.3.1
+## 版本亮点 · v1.4.0
+
+- 重做右侧空状态：浅色分栏引导（左侧标题、操作与步骤，右侧示例画卡），替换原来深色整图压字。
+- 底部新增 3 个可点击的灵感示例：极光之夜 / 国风山水海报 / 奶油风产品图；点一下把对应提示词填入左侧输入框，可继续修改再生成。
+- 适配最小 1180×700 窗口，以及英语 / 繁体中文 / 日语界面。
+- 34 项单元测试全部通过；新增空状态布局与语言切换 E2E 检查。
+
+### v1.3.1 亮点
 
 - 修复「工作台删除了作品，`assets` 里还留着图片」：删除作品时现在会一并清理它引用的上传参考图（`up-*`）及对应缩略图。
 - 上传参考图的缩略图会随生成记录一起被引用；只有不再被任何作品引用时才会删除，仍被其它作品用到的参考图不会被误删。

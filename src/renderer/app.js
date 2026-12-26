@@ -539,7 +539,13 @@
     const artFrame = $('#artFrame');
 
     if (!record) {
-      artFrame.innerHTML = window.HuijingArt ? window.HuijingArt.markup('v3', '示例灵感画面') : '';
+      const artMarkup = window.HuijingArt ? window.HuijingArt.markup : null;
+      artFrame.innerHTML = artMarkup ? artMarkup('v3', '示例灵感画面') : '';
+      if (artMarkup) {
+        const mainArt = $('#emptyArtMain'); if (mainArt) mainArt.innerHTML = artMarkup('v3', '示例画面');
+        const backArt = $('#emptyArtBack'); if (backArt) backArt.innerHTML = artMarkup('v2', '示例画面');
+        const sampleArt = $('#emptySample1'); if (sampleArt) sampleArt.innerHTML = artMarkup('v3', '示例画面');
+      }
       applyArtRatio(0, 0);
       artFrame.setAttribute('aria-label', '示例灵感画面');
     } else {
@@ -559,6 +565,7 @@
     }
     $('#artStage').classList.toggle('is-loading', state.generating);
     $('#emptyLayer').hidden = !!record || state.generating;
+    $('#stageCard').classList.toggle('is-empty', !record && !state.generating);
 
     const chip = $('#resultChip');
     chip.classList.toggle('is-original', !!record && !comparing && !sources.length);
@@ -2435,10 +2442,36 @@
     }
   }
 
+  function applyEmptySample(rawIndex) {
+    if (isBusy()) return;
+    const index = Number(rawIndex);
+    if (!Number.isInteger(index) || index < 0) return;
+    const card = $$('#emptyLayer .es-sample')[index];
+    if (!card) return;
+    const sampleText = card.querySelector('.es-sample-prompt');
+    const prompt = sampleText ? sampleText.textContent.trim() : '';
+    if (!prompt) return;
+    const input = $('#promptInput');
+    if (!input) return;
+    state.promptDraft = prompt;
+    state.refineUndo = null;
+    input.value = prompt;
+    input.scrollTop = 0;
+    updatePromptCount();
+    updateRefineUndoUI();
+    input.focus({ preventScroll: true });
+    try { input.setSelectionRange(prompt.length, prompt.length); } catch { /* ignore */ }
+    showToast('已填入示例提示词，可以继续修改后生成。');
+  }
+
   function bindEvents() {
     $('#openApiBtn').addEventListener('click', () => openApiModal());
     $('#emptyApiBtn').addEventListener('click', () => openApiModal());
     $('#emptyPickBtn').addEventListener('click', pickSource);
+    $('#emptyLayer').addEventListener('click', event => {
+      const sample = event.target.closest('[data-empty-sample]');
+      if (sample && event.currentTarget.contains(sample)) applyEmptySample(sample.dataset.emptySample);
+    });
     $('#modelCard').addEventListener('click', () => { if (!mainModel() && !isBusy()) openApiModal(mainProfile() ? mainProfile().id : undefined); });
     $('#modelSelect').addEventListener('change', event => handleModelChange(event.target.value));
     $('#promptInput').addEventListener('input', event => { state.promptDraft = event.target.value; updatePromptCount(); updateRefineUndoUI(); });
