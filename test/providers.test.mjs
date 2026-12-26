@@ -436,11 +436,24 @@ test('prompt modes: dedicated system prompts, custom instruction, validation and
   const english = resolveRefineMode('english', '');
   assert.ok(polish.systemPrompt.includes('保留原意'));
   assert.ok(polish.systemPrompt.includes('不要自行添加'));
+  assert.ok(polish.systemPrompt.includes('原文是不可变更的规格'));
+  assert.ok(polish.systemPrompt.includes('零新增'));
+  assert.ok(polish.systemPrompt.includes('自检后输出'));
+  assert.ok(polish.systemPrompt.includes('参考图一 / 参考图二'));
   assert.ok(enrich.systemPrompt.includes('扩写'));
+  assert.ok(enrich.systemPrompt.includes('原文优先'));
+  assert.ok(enrich.systemPrompt.includes('只扩写留白'));
+  assert.ok(!enrich.systemPrompt.includes('尽量不超过 200 字'));
   assert.ok(concise.systemPrompt.includes('精简'));
+  assert.ok(concise.systemPrompt.includes('必须逐项保留'));
   assert.ok(english.systemPrompt.includes('英文'));
+  assert.ok(english.systemPrompt.includes('原文是不可变更的规格'));
+  assert.ok(english.systemPrompt.includes('不要新增或删减实质内容'));
   assert.notEqual(polish.systemPrompt, enrich.systemPrompt);
   assert.notEqual(enrich.temperature, polish.temperature);
+  assert.ok(polish.temperature <= 0.15, 'strict polish should use a low temperature');
+  assert.ok(concise.temperature <= 0.1, 'condensing should use a low temperature');
+  assert.ok(english.temperature <= 0.2, 'faithful translation should use a low temperature');
   assert.equal(polish.id, 'polish');
   assert.equal(normalizePromptMode('unknown-mode'), 'polish');
   assert.equal(normalizePromptMode(null), 'polish');
@@ -450,6 +463,7 @@ test('prompt modes: dedicated system prompts, custom instruction, validation and
 
   const custom = resolveRefineMode('custom', '更偏日系胶片，保留人物不变');
   assert.equal(custom.id, 'custom');
+  assert.ok(custom.systemPrompt.includes('不得擅自添加'));
   assert.match(custom.systemPrompt, /更偏日系胶片，保留人物不变/);
   assert.match(custom.systemPrompt, /用户优化要求/);
   assert.throws(() => resolveRefineMode('custom', '   '), /优化要求/);
@@ -473,7 +487,7 @@ test('OpenAI-compatible: prompt optimization streams deltas and honours the sele
   const first = JSON.parse(chats[0].body.toString('utf8'));
   assert.equal(first.stream, true);
   assert.match(first.messages[0].content, /扩写/);
-  assert.equal(first.temperature, 0.65);
+  assert.equal(first.temperature, 0.55);
 });
 
 test('OpenAI-compatible: custom mode transmits the user instruction inside the fixed template', async () => {
@@ -505,7 +519,7 @@ test('Gemini: prompt optimization streams via streamGenerateContent with the mod
   assert.ok(request);
   const body = JSON.parse(request.body.toString('utf8'));
   assert.ok(JSON.stringify(body).includes('精简'));
-  assert.equal(body.generationConfig.temperature, 0.2);
+  assert.equal(body.generationConfig.temperature, 0.1);
   assert.equal(body.generationConfig.maxOutputTokens, 800);
 });
 

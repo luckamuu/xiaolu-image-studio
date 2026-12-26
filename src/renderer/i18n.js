@@ -389,7 +389,10 @@ const STRINGS = {
     "已填入示例提示词，可以继续修改后生成。": "已填入示例提示詞，可以繼續修改後生成。",
     "极光下的海边灯塔，翡翠绿光带横跨深蓝夜空，暖色灯塔光束点亮海面，保留礁石与构图，电影感画面。": "極光下的海邊燈塔，翡翠綠光帶橫跨深藍夜空，暖色燈塔光束點亮海面，保留礁石與構圖，電影感畫面。",
     "国风青绿山水海报：层叠远山、缭绕云雾、一枚暖色落日，大面积留白，细腻的宣纸质感。": "國風青綠山水海報：層疊遠山、繚繞雲霧、一枚暖色落日，大面積留白，細膩的宣紙質感。",
-    "奶油风产品摄影：极简米白背景，柔和侧光与自然投影，干净通透，高级质感。": "奶油風產品攝影：極簡米白背景，柔和側光與自然投影，乾淨通透，高級質感。"
+    "奶油风产品摄影：极简米白背景，柔和侧光与自然投影，干净通透，高级质感。": "奶油風產品攝影：極簡米白背景，柔和側光與自然投影，乾淨通透，高級質感。",
+    "保真润色": "保真潤色",
+    "逐条对齐你的描述，只改表达，不添画面": "逐條對齊你的描述，只改表達，不添畫面",
+    "会补充原文未写的细节": "會補充原文未寫的細節"
   },
   "en": {
     "+ 添加": "+ Add",
@@ -777,7 +780,10 @@ const STRINGS = {
     "已填入示例提示词，可以继续修改后生成。": "Sample prompt filled in. Edit it if you like, then generate.",
     "极光下的海边灯塔，翡翠绿光带横跨深蓝夜空，暖色灯塔光束点亮海面，保留礁石与构图，电影感画面。": "A seaside lighthouse under the aurora: an emerald ribbon of light across a deep-blue night sky, the lighthouse beam warming the sea, keeping the rocks and composition — a cinematic scene.",
     "国风青绿山水海报：层叠远山、缭绕云雾、一枚暖色落日，大面积留白，细腻的宣纸质感。": "Chinese blue-green landscape poster: layered distant mountains, drifting mist, a warm setting sun, generous negative space, delicate rice-paper texture.",
-    "奶油风产品摄影：极简米白背景，柔和侧光与自然投影，干净通透，高级质感。": "Cream-style product photography: a minimal off-white backdrop, soft side light and natural shadows, clean, airy and premium."
+    "奶油风产品摄影：极简米白背景，柔和侧光与自然投影，干净通透，高级质感。": "Cream-style product photography: a minimal off-white backdrop, soft side light and natural shadows, clean, airy and premium.",
+    "保真润色": "Faithful polish",
+    "逐条对齐你的描述，只改表达，不添画面": "Match your description item by item; change wording only, add nothing",
+    "会补充原文未写的细节": "Adds details not written in your original"
   },
   "ja": {
     "+ 添加": "+ 追加",
@@ -1165,7 +1171,10 @@ const STRINGS = {
     "已填入示例提示词，可以继续修改后生成。": "サンプルのプロンプトを入力しました。編集してから生成してください。",
     "极光下的海边灯塔，翡翠绿光带横跨深蓝夜空，暖色灯塔光束点亮海面，保留礁石与构图，电影感画面。": "オーロラの下の海辺の灯台。深い青の夜空に翡翠色の光の帯が横にのび、暖かな灯台の光が海を照らす。岩と構図を保った映画のような画面。",
     "国风青绿山水海报：层叠远山、缭绕云雾、一枚暖色落日，大面积留白，细腻的宣纸质感。": "中国風の青緑山水ポスター。重なり合う遠い山々、たなびく霧、暖かな色の夕日、大きな余白、繊細な宣紙の質感。",
-    "奶油风产品摄影：极简米白背景，柔和侧光与自然投影，干净通透，高级质感。": "クリーム系のプロダクト撮影。ミニマルなオフホワイトの背景、柔らかなサイドライトと自然な影、クリーンで透明感のある上質な質感。"
+    "奶油风产品摄影：极简米白背景，柔和侧光与自然投影，干净通透，高级质感。": "クリーム系のプロダクト撮影。ミニマルなオフホワイトの背景、柔らかなサイドライトと自然な影、クリーンで透明感のある上質な質感。",
+    "保真润色": "原文保真ブラッシュアップ",
+    "逐条对齐你的描述，只改表达，不添画面": "説明の一つひとつに合わせ、表現だけを整えて画面は足しません",
+    "会补充原文未写的细节": "原文にないディテールを補います"
   }
 };
 const RAW_PATTERNS = [

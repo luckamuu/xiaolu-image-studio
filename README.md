@@ -4,7 +4,7 @@
   <h1>Xiaolu Huijing · AI Image Studio</h1>
   <p>A local AI image workspace of your own: text-to-image, reference-guided editing, versioned edits, a grouped gallery, and a four-language interface.</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.0-3b82f6?style=flat-square" alt="release v1.4.0" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.1-3b82f6?style=flat-square" alt="release v1.4.1" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-34%20passed-22c55e?style=flat-square" alt="34 tests passed" />
@@ -28,8 +28,8 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
 
 **[⬇️ Download the latest installer from Releases](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- Current version: **v1.4.0** (Windows 10 / 11 · x64)
-- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.4.0-x64.exe`
+- Current version: **v1.4.1** (Windows 10 / 11 · x64)
+- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.4.1-x64.exe`
 - Run the installer and choose an install folder. It creates Desktop and Start Menu shortcuts named “小鹿绘境”.
 - Bring your own API key. The app ships with no credits or built-in keys.
 - The installer is **not code-signed**, so Windows SmartScreen may show “Unknown publisher”. Choose “More info → Run anyway” if you trust it. The SHA-256 is listed on the corresponding Release page for verification.
@@ -178,7 +178,15 @@ release/                  build output (gitignored)
 - Gallery E2E (isolated copy): search, create group, rename, multi-select move, drag-to-group, delete group + file cleanup, dissolve, select-all delete, empty state and same-group version switching.
 - UI languages: switching and persistence for 简体 / 繁體 / English / 日本語; scans of main UI, model settings, gallery and dialogs found no untranslated text/attributes in English.
 
-## Highlights in v1.4.0
+## Highlights in v1.4.1
+
+- “Conservative polish” is now **Faithful polish**: your original description is treated as a fixed spec, matching subject, count, colors, directions, outfits, actions, scene, light, style and every negation/constraint.
+- **Zero additions**: no invented cinematic/fog/light/prop/camera/quality wording; “maybe / possibly” is not turned into certainty, and vague wording is not made more specific.
+- Edit tasks stay scoped: only the requested change plus the original “keep the rest unchanged” constraints — no incidental changes to composition, pose, features, outfit or palette.
+- Fidelity rules now cover polish, concise, English and custom modes with lower sampling temperatures. “Add visual detail” is clearly labeled as adding details not in the original; use “Faithful polish” for strict matching.
+- All 34 tests and the prompt-optimization E2E pass.
+
+### Highlights in v1.4.0
 
 - Redesigned the empty workspace: a light split hero (title, actions and steps on the left; sample art cards on the right) replaces the old full-bleed dark image with text over it.
 - Added three clickable inspiration cards: Aurora Night / Chinese landscape poster / Cream-style product shot. Clicking one fills the prompt box on the left so it can be edited before generating.

@@ -4,7 +4,7 @@
   <h1>小鹿絵境 · AI Image Studio</h1>
   <p>自分だけのローカル AI 画像制作ワークスペース。テキストからの画像生成、参考画像を使った編集、バージョン管理、グループ分けできるギャラリー、4 言語のインターフェースをひとつに。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.0-3b82f6?style=flat-square" alt="release v1.4.0" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.1-3b82f6?style=flat-square" alt="release v1.4.1" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-34%20passed-22c55e?style=flat-square" alt="34 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ Releases から最新版インストーラーをダウンロード](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 現在のバージョン：**v1.4.0**（Windows 10 / 11 · x64）
-- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.4.0-x64.exe`
+- 現在のバージョン：**v1.4.1**（Windows 10 / 11 · x64）
+- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.4.1-x64.exe`
 - インストーラーを実行し、インストール先を選択します。完了するとデスクトップとスタートメニューに「小鹿绘境」のショートカットが作成されます。
 - API Key はご自身で用意してください。クレジットや組み込みの Key は含まれていません。
 - インストーラーは**コード署名されていません**。Windows SmartScreen で「発行元不明」と表示されることがあります。信頼できる場合は「詳細情報 → 実行」を選んでください。対応する Release ページに SHA-256 を記載しています。
@@ -178,7 +178,15 @@ release/                  ビルド出力（gitignore 対象）
 - ギャラリー E2E（隔離コピー）：検索、グループ作成、名前変更、複数選択移動、ドラッグでの分類、グループ削除とファイル整理、解散、すべて選択して削除、空状態、同グループのバージョン切り替え。
 - UI 言語：简体 / 繁體 / English / 日本語 の切り替えと再読み込み後の維持。英語表示でメイン画面、モデル設定、ギャラリー、ダイアログのテキストと属性に翻訳漏れがないことを確認。
 
-## v1.4.0 のハイライト
+## v1.4.1 のハイライト
+
+- 「保守的なブラッシュアップ」を「**原文保真ブラッシュアップ**」に強化：元の説明を変更不可の仕様として扱い、被写体・数・色・方角・服装・動作・場面・光・スタイル、否定や制限条件まで一つずつ合わせます。
+- 「追加ゼロ」を明記：映画風・霧・光・小道具・レンズ・画質ワードなど、原文にない要素の追加を禁止。「かもしれない / もしかすると」を断定に変えず、曖昧な表現を勝手に具体化しません。
+- 既存画像の編集では変更範囲を守ります：依頼された部分と、原文にある「その他は変更しない」制約だけを書き、構図・ポーズ・顔立ち・服装・配色をついでに変えません。
+- 保真ルールをブラッシュアップ・簡潔化・英語・カスタム各モードに適用し、サンプリング温度も下げました。「ディテールを膨らませる」は原文にないディテールを足すと明示しています。厳密に合わせたいときは「原文保真ブラッシュアップ」を選んでください。
+- 単体テスト 34 件とプロンプト最適化の E2E はすべて成功。
+
+### v1.4.0 のハイライト
 
 - 右側の空状態を刷新：明るい分割レイアウト（左にタイトル・操作・手順、右にサンプル画像カード）に変更し、以前の暗い全面画像＋文字の重なりをなくしました。
 - 下部にクリックできるインスピレーション例を 3 つ追加：オーロラの夜 / 中国風山水ポスター / クリーム系プロダクト写真。クリックすると対応するプロンプトが左の入力欄に入り、編集してから生成できます。

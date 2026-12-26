@@ -4,7 +4,7 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.0-3b82f6?style=flat-square" alt="release v1.4.0" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.4.1-3b82f6?style=flat-square" alt="release v1.4.1" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-34%20passed-22c55e?style=flat-square" alt="34 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.4.0**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.4.0-x64.exe`
+- 当前版本：**v1.4.1**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.4.1-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -178,7 +178,15 @@ release/                  打包输出（已 gitignore）
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.4.0
+## 版本亮点 · v1.4.1
+
+- 「保守润色」升级为「**保真润色**」：把用户原文当作不可变更的规格，逐条对齐主体、数量、颜色、方位、服饰、动作、场景、光线、风格，以及所有否定和限制条件。
+- 明确「零新增」：禁止自行补充电影感、雾气、光线、道具、镜头、画质词等原文没写的元素；也不把“可能 / 也许”改成确定，不擅自具体化模糊描述。
+- 修改已有图片时保持克制：只写用户要求改的部分，以及原文已有的「其余保持不变」约束，不顺手改构图、姿态、五官、服装或配色。
+- 保真规则覆盖润色、精简、英文和自定义模式，并降低采样温度；「细节扩写」明确提示会补充原文未写的细节——想严格匹配请用「保真润色」。
+- 34 项测试与提示词润色 E2E 全部通过。
+
+### v1.4.0 亮点
 
 - 重做右侧空状态：浅色分栏引导（左侧标题、操作与步骤，右侧示例画卡），替换原来深色整图压字。
 - 底部新增 3 个可点击的灵感示例：极光之夜 / 国风山水海报 / 奶油风产品图；点一下把对应提示词填入左侧输入框，可继续修改再生成。
