@@ -4,7 +4,7 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.3-3b82f6?style=flat-square" alt="release v1.6.3" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.4-3b82f6?style=flat-square" alt="release v1.6.4" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.6.3**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.6.3-x64.exe`
+- 当前版本：**v1.6.4**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.6.4-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -178,7 +178,14 @@ release/                  打包输出（已 gitignore）
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.6.3
+## 版本亮点 · v1.6.4
+
+- 基准提示词面板新增「**升级全部**」：点一次会用当前提示词模型和思考等级，依次升级 Agent 全部 6 个阶段（理解描述 / 起草提示词 / 逐项核对 / 自动修订 / 后续修改 / 升级提示词），每完成一个就立即替换并保存。
+- 升级过程中会显示进度（例如「正在升级 2 / 6：起草提示词…」）；某个阶段失败不会中断其余阶段，结束后汇总成功与失败。未保存的修改也会作为升级依据，并自动保存。
+- 原来的单阶段「升级提示词」和「恢复默认」行为不变。
+- 42 项测试和 Agent 配置 E2E 通过（E2E 验证一次点击发出 6 个请求、都使用 `reasoning_effort=medium`、各自带上对应阶段的提示词原文，并且 6 个阶段全部保存为已自定义）。
+
+### v1.6.3 亮点
 
 - 修复 GPT‑6.x 无法被识别为提示词模型：在 OpenAI 协议下，`gpt-6.3-astra` 等 `gpt-*` 数字版本被判定为「其他」并从加载结果中过滤，导致 OpenAI 服务商组一直加载不出来。
 - 现在 OpenAI 协议下 GPT‑6.x 会作为文本模型加载，并标记为支持视觉；OpenAI 预设的提示词模型列表也加入了 `gpt-6.3-astra`。

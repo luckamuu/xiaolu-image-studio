@@ -466,7 +466,12 @@ const STRINGS = {
     "未知的基准提示词。": "未知的基準提示詞。",
     "已安全保存；留空将继续使用原 Key。点「显示」可查看已保存的 Key。": "已安全儲存；留空將繼續使用原 Key。點「顯示」可查看已儲存的 Key。",
     "找不到已保存的 API Key，请重新填写。": "找不到已儲存的 API Key，請重新填寫。",
-    "无法读取已保存的 API Key，请重新填写。": "無法讀取已儲存的 API Key，請重新填寫。"
+    "无法读取已保存的 API Key，请重新填写。": "無法讀取已儲存的 API Key，請重新填寫。",
+    "升级全部": "升級全部",
+    "一键升级全部基准提示词": "一鍵升級全部基準提示詞",
+    "正在逐个升级全部基准提示词…": "正在逐個升級全部基準提示詞…",
+    "没有可升级的基准提示词。": "沒有可升級的基準提示詞。",
+    "修改后点「保存修改」才会用于下一次润色。请保留本阶段必须的输出格式（例如只输出 JSON / 只输出最终提示词）。「升级提示词」会用当前模型判断合理性并替换，同样使用下方选择的思考等级。「升级全部」会依次升级全部 6 个阶段并自动替换保存。": "修改後點「儲存修改」才會用於下一次潤色。請保留本階段必須的輸出格式（例如只輸出 JSON / 只輸出最終提示詞）。「升級提示詞」會用目前模型判斷合理性並替換，同樣使用下方選擇的思考等級。「升級全部」會依次升級全部 6 個階段並自動替換儲存。"
   },
   "en": {
     "+ 添加": "+ Add",
@@ -931,7 +936,12 @@ const STRINGS = {
     "未知的基准提示词。": "Unknown base prompt.",
     "已安全保存；留空将继续使用原 Key。点「显示」可查看已保存的 Key。": "Saved securely. Leave blank to keep the existing key. Click Show to view the saved key.",
     "找不到已保存的 API Key，请重新填写。": "Could not find the saved API Key. Please enter it again.",
-    "无法读取已保存的 API Key，请重新填写。": "Could not read the saved API Key. Please enter it again."
+    "无法读取已保存的 API Key，请重新填写。": "Could not read the saved API Key. Please enter it again.",
+    "升级全部": "Upgrade all",
+    "一键升级全部基准提示词": "Upgrade all base prompts in one click",
+    "正在逐个升级全部基准提示词…": "Upgrading all base prompts one by one…",
+    "没有可升级的基准提示词。": "No base prompts are available to upgrade.",
+    "修改后点「保存修改」才会用于下一次润色。请保留本阶段必须的输出格式（例如只输出 JSON / 只输出最终提示词）。「升级提示词」会用当前模型判断合理性并替换，同样使用下方选择的思考等级。「升级全部」会依次升级全部 6 个阶段并自动替换保存。": "Click \"Save changes\" to apply your edit to the next polish. Keep this stage's required output format (e.g. JSON only, or the final prompt only). \"Upgrade prompt\" asks the current model to judge the prompt and replaces it, using the thinking level selected below as well. \"Upgrade all\" upgrades all 6 stages in sequence and replaces and saves them automatically."
   },
   "ja": {
     "+ 添加": "+ 追加",
@@ -1396,7 +1406,12 @@ const STRINGS = {
     "未知的基准提示词。": "不明なベースプロンプトです。",
     "已安全保存；留空将继续使用原 Key。点「显示」可查看已保存的 Key。": "安全に保存済みです。空欄なら既存の Key を引き続き使用します。「表示」で保存済みの Key を確認できます。",
     "找不到已保存的 API Key，请重新填写。": "保存済みの API Key が見つかりません。もう一度入力してください。",
-    "无法读取已保存的 API Key，请重新填写。": "保存済みの API Key を読み取れません。もう一度入力してください。"
+    "无法读取已保存的 API Key，请重新填写。": "保存済みの API Key を読み取れません。もう一度入力してください。",
+    "升级全部": "すべてアップグレード",
+    "一键升级全部基准提示词": "すべてのベースプロンプトを一括アップグレード",
+    "正在逐个升级全部基准提示词…": "すべてのベースプロンプトを順番にアップグレード中…",
+    "没有可升级的基准提示词。": "アップグレードできるベースプロンプトがありません。",
+    "修改后点「保存修改」才会用于下一次润色。请保留本阶段必须的输出格式（例如只输出 JSON / 只输出最终提示词）。「升级提示词」会用当前模型判断合理性并替换，同样使用下方选择的思考等级。「升级全部」会依次升级全部 6 个阶段并自动替换保存。": "編集内容は「変更を保存」を押すと次の推敲から使われます。この段階に必要な出力形式（JSON のみ、または最終プロンプトのみ）を必ず保ってください。「プロンプトをアップグレード」は現在のモデルに妥当性を判断させて置き換える機能で、下で選んだ思考レベルも使用します。「すべてアップグレード」は 6 つの段階をすべて順にアップグレードし、自動で置き換えて保存します。"
   }
 };
 const RAW_PATTERNS = [
@@ -1461,6 +1476,9 @@ const RAW_PATTERNS = [
   { re: new RegExp("^最高 (.+?)$"), t: {"zh-TW":"最高 {0}","en":"Up to {0}","ja":"最大 {0}"} },
   { re: new RegExp("^打开 (.+?)$"), t: {"zh-TW":"打開 {0}","en":"Open {0}","ja":"{0} を開く"} },
   { re: new RegExp("^选择 (.+?)$"), t: {"zh-TW":"選擇 {0}","en":"Select {0}","ja":"{0} を選択"} },
+  { re: new RegExp("^正在升级 (.+?) / (.+?)：(.+?)…$"), t: {"zh-TW":"正在升級 {0} / {1}：{2}…","en":"Upgrading {0} / {1}: {2}…","ja":"{0} / {1} をアップグレード中：{2}…"} },
+  { re: new RegExp("^已升级并启用全部 (.+?) 个阶段。$"), t: {"zh-TW":"已升級並啟用全部 {0} 個階段。","en":"Upgraded and enabled all {0} stages.","ja":"全 {0} 段階をアップグレードして有効にしました。"} },
+  { re: new RegExp("^已升级 (.+?) / (.+?) 个阶段；失败：(.+?)$"), t: {"zh-TW":"已升級 {0} / {1} 個階段；失敗：{2}","en":"Upgraded {0} / {1} stages. Failed: {2}","ja":"{0} / {1} 段階をアップグレードしました。失敗：{2}"} },
   { re: new RegExp("^(.+?) 张$"), t: {"zh-TW":"{0} 張","en":"{0} images","ja":"{0} 枚"} }
 ];
 const PATTERNS = RAW_PATTERNS.map(item => ({ re: item.re, t: item.t }));

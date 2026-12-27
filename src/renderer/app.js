@@ -1396,6 +1396,14 @@
   const PROMPT_MODE_STORAGE_KEY = 'huijing.promptMode';
   const PROMPT_THINKING_STORAGE_KEY = 'huijing.promptThinking';
   const PROMPT_THINKING_LEVELS = ['auto', 'low', 'medium', 'high', 'xhigh', 'max'];
+  const AGENT_STAGE_LABELS = {
+    'agent-plan': '理解描述',
+    'agent-draft': '起草提示词',
+    'agent-check': '逐项核对',
+    'agent-revise': '自动修订',
+    'agent-followup': '后续修改',
+    'agent-upgrade': '升级提示词'
+  };
   let promptLabTimer = null;
 
   function promptLabModel() {
@@ -1427,7 +1435,10 @@
   }
 
   function promptBaseDraft(lab) {
-    const stage = lab.baseStage;
+    return promptBaseDraftForStage(lab, lab.baseStage);
+  }
+
+  function promptBaseDraftForStage(lab, stage) {
     if (lab.baseEdits && Object.prototype.hasOwnProperty.call(lab.baseEdits, stage)) return lab.baseEdits[stage];
     const entry = agentPromptEntry(stage);
     return entry ? entry.text : '';
@@ -1642,8 +1653,9 @@
     const busy = !!lab.baseBusy;
     let status = lab.baseMessage || '';
     if (busy) {
-      status = lab.baseBusyKind === 'upgrade' ? '模型正在判断合理性并升级…'
-        : lab.baseBusyKind === 'reset' ? '正在恢复默认…' : '正在保存…';
+      status = lab.baseMessage || (lab.baseBusyKind === 'upgrade' ? '模型正在判断合理性并升级…'
+        : lab.baseBusyKind === 'upgrade-all' ? '正在逐个升级全部基准提示词…'
+        : lab.baseBusyKind === 'reset' ? '正在恢复默认…' : '正在保存…');
     }
     const statusEl = $('#promptLabBaseStatus');
     if (statusEl) {
@@ -1656,6 +1668,12 @@
     if (resetBtn) resetBtn.disabled = busy || !!lab.loading || (!dirty && !(entry && entry.customized));
     const upgradeBtn = $('#promptLabBaseUpgradeBtn');
     if (upgradeBtn) upgradeBtn.disabled = busy || !!lab.loading || !entry || !draft.trim();
+    const upgradeAllBtn = $('#promptLabBaseUpgradeAllBtn');
+    if (upgradeAllBtn) {
+      const anyUpgradable = Object.keys(AGENT_STAGE_LABELS)
+        .some(stage => agentPromptEntry(stage) && promptBaseDraftForStage(lab, stage).trim());
+      upgradeAllBtn.disabled = busy || !!lab.loading || !anyUpgradable;
+    }
   }
 
   function togglePromptLabBase() {
@@ -1796,6 +1814,80 @@
       if (state.promptLab !== lab) return;
       lab.baseMessage = (error && error.message) || '升级失败，请重试。';
       lab.baseMessageIsError = true;
+    } finally {
+      if (state.promptLab === lab) {
+        lab.baseBusy = false;
+        lab.baseBusyKind = '';
+        renderPromptLab();
+      }
+    }
+  }
+
+  async function upgradeAllPromptBase() {
+    const lab = state.promptLab;
+    if (!lab || lab.baseBusy || lab.loading) return;
+    const context = promptLabModel();
+    if (!context) {
+      lab.baseMessage = '请先在「模型设置」中配置提示词模型，再使用润色。';
+      lab.baseMessageIsError = true;
+      renderPromptLab();
+      return;
+    }
+    const stages = Object.keys(AGENT_STAGE_LABELS).filter(stage => agentPromptEntry(stage));
+    if (!stages.length) {
+      lab.baseMessage = '没有可升级的基准提示词。';
+      lab.baseMessageIsError = true;
+      renderPromptLabBase(lab);
+      return;
+    }
+    lab.baseBusy = true;
+    lab.baseBusyKind = 'upgrade-all';
+    lab.baseMessage = '正在逐个升级全部基准提示词…';
+    lab.baseMessageIsError = false;
+    renderPromptLab();
+    let upgradedCount = 0;
+    const failures = [];
+    try {
+      for (let index = 0; index < stages.length; index++) {
+        if (state.promptLab !== lab) return;
+        const stage = stages[index];
+        const label = AGENT_STAGE_LABELS[stage] || stage;
+        const text = promptBaseDraftForStage(lab, stage);
+        if (!text.trim()) {
+          failures.push(`${label}：内容为空`);
+          continue;
+        }
+        lab.baseMessage = `正在升级 ${index + 1} / ${stages.length}：${label}…`;
+        lab.baseMessageIsError = false;
+        renderPromptLabBase(lab);
+        try {
+          const result = await api.upgradeAgentPrompt({
+            stage, text, thinkingLevel: lab.thinking,
+            profileId: context.assistant.id, modelId: context.assistant.selectedModel
+          });
+          if (state.promptLab !== lab) return;
+          if (!result || typeof result.upgraded !== 'string' || !result.upgraded.trim()) throw new Error('模型返回的升级结果不完整，请重试。');
+          lab.baseEdits[stage] = result.upgraded;
+          const list = await api.saveAgentPrompt({ stage, text: result.upgraded });
+          if (state.promptLab !== lab) return;
+          if (Array.isArray(list)) state.agentPrompts = list;
+          delete lab.baseEdits[stage];
+          upgradedCount++;
+          renderPromptLabBase(lab);
+        } catch (error) {
+          if (state.promptLab !== lab) return;
+          const reason = String((error && error.message) || '升级失败').replace(/\s+/g, ' ').trim();
+          failures.push(`${label}：${reason.slice(0, 120)}`);
+        }
+      }
+      if (state.promptLab !== lab) return;
+      if (!failures.length) {
+        lab.baseMessage = `已升级并启用全部 ${upgradedCount} 个阶段。`;
+        lab.baseMessageIsError = false;
+      } else {
+        lab.baseMessage = `已升级 ${upgradedCount} / ${stages.length} 个阶段；失败：${failures.join('；')}`;
+        lab.baseMessageIsError = upgradedCount === 0;
+      }
     } finally {
       if (state.promptLab === lab) {
         lab.baseBusy = false;
@@ -3119,6 +3211,7 @@
     $('#promptLabBaseSaveBtn').addEventListener('click', () => { void savePromptBaseDraft(); });
     $('#promptLabBaseResetBtn').addEventListener('click', () => { void resetPromptBase(); });
     $('#promptLabBaseUpgradeBtn').addEventListener('click', () => { void upgradePromptBase(); });
+    $('#promptLabBaseUpgradeAllBtn').addEventListener('click', () => { void upgradeAllPromptBase(); });
     $('#changeSourceBtn').addEventListener('click', pickSource);
     $('#addSourceBtn').addEventListener('click', pickSource);
     $('#resetSourceBtn').addEventListener('click', () => resetSource(true));

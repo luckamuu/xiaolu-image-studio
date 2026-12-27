@@ -648,10 +648,11 @@
 <div class="promptlab-base-actions">
 <button class="btn promptlab-ghost-btn" id="promptLabBaseResetBtn" type="button">恢复默认</button>
 <button class="btn promptlab-ghost-btn" id="promptLabBaseSaveBtn" type="button">保存修改</button>
+<button class="btn promptlab-ghost-btn" id="promptLabBaseUpgradeAllBtn" type="button" aria-label="一键升级全部基准提示词">升级全部</button>
 <button class="btn btn-primary" id="promptLabBaseUpgradeBtn" type="button">升级提示词</button>
 </div>
 </div>
-<p class="promptlab-base-hint">修改后点「保存修改」才会用于下一次润色。请保留本阶段必须的输出格式（例如只输出 JSON / 只输出最终提示词）。「升级提示词」会用当前模型判断合理性并替换，同样使用下方选择的思考等级。</p>
+<p class="promptlab-base-hint">修改后点「保存修改」才会用于下一次润色。请保留本阶段必须的输出格式（例如只输出 JSON / 只输出最终提示词）。「升级提示词」会用当前模型判断合理性并替换，同样使用下方选择的思考等级。「升级全部」会依次升级全部 6 个阶段并自动替换保存。</p>
 </section>
 <div class="promptlab-thinking-row">
 <label for="promptLabThinking">思考等级</label>

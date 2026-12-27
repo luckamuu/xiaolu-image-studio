@@ -4,7 +4,7 @@
   <h1>小鹿絵境 · AI Image Studio</h1>
   <p>自分だけのローカル AI 画像制作ワークスペース。テキストからの画像生成、参考画像を使った編集、バージョン管理、グループ分けできるギャラリー、4 言語のインターフェースをひとつに。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.3-3b82f6?style=flat-square" alt="release v1.6.3" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.4-3b82f6?style=flat-square" alt="release v1.6.4" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ Releases から最新版インストーラーをダウンロード](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 現在のバージョン：**v1.6.3**（Windows 10 / 11 · x64）
-- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.6.3-x64.exe`
+- 現在のバージョン：**v1.6.4**（Windows 10 / 11 · x64）
+- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.6.4-x64.exe`
 - インストーラーを実行し、インストール先を選択します。完了するとデスクトップとスタートメニューに「小鹿绘境」のショートカットが作成されます。
 - API Key はご自身で用意してください。クレジットや組み込みの Key は含まれていません。
 - インストーラーは**コード署名されていません**。Windows SmartScreen で「発行元不明」と表示されることがあります。信頼できる場合は「詳細情報 → 実行」を選んでください。対応する Release ページに SHA-256 を記載しています。
@@ -178,7 +178,14 @@ release/                  ビルド出力（gitignore 対象）
 - ギャラリー E2E（隔離コピー）：検索、グループ作成、名前変更、複数選択移動、ドラッグでの分類、グループ削除とファイル整理、解散、すべて選択して削除、空状態、同グループのバージョン切り替え。
 - UI 言語：简体 / 繁體 / English / 日本語 の切り替えと再読み込み後の維持。英語表示でメイン画面、モデル設定、ギャラリー、ダイアログのテキストと属性に翻訳漏れがないことを確認。
 
-## v1.6.3 のハイライト
+## v1.6.4 のハイライト
+
+- ベースプロンプトパネルに「**すべてアップグレード**」を追加：一度クリックすると、現在のプロンプトモデルと思考レベルで Agent の全 6 段階（理解・起草・照合・自動修正・追加修正・アップグレード）を順にアップグレードし、完了した段階から置き換えて保存します。
+- 実行中は進捗を表示します（例：「2 / 6 をアップグレード中：起草提示詞…」）。1 つの段階が失敗しても残りは続行し、終了後に成功と失敗をまとめて表示します。未保存の編集もアップグレードの入力として使われ、自動で保存されます。
+- 既存の単一段階の「プロンプトをアップグレード」と「デフォルトに戻す」はこれまでどおりです。
+- 単体テスト 42 件と Agent 設定 E2E は成功（一度のクリックで 6 件のリクエストが送信され、すべて `reasoning_effort=medium`、各段階の現在のプロンプト原文を含み、6 段階すべてがカスタム済みとして保存されることを確認）。
+
+### v1.6.3 のハイライト
 
 - GPT‑6.x がプロンプトモデルとして認識されない問題を修正：OpenAI プロトコルでは `gpt-6.3-astra` などの `gpt-*` 数値バージョンが「その他」と判定され、読み込み結果から除外されていたため、OpenAI プロバイダーのグループに表示されませんでした。
 - OpenAI プロトコルで GPT‑6.x がテキストモデルとして読み込まれ、ビジョン対応として扱われます。OpenAI プリセットのプロンプトモデル一覧にも `gpt-6.3-astra` を追加しました。
