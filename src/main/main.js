@@ -20,7 +20,9 @@ const { getProviderPresets } = require('./provider-presets');
 const { friendlyError, UserError, sanitizeText } = require('./providers/common');
 const { normalizeModel, sanitizeParams, validateBaseUrl } = require('./capabilities');
 const { Store, safeName, mimeFromName, extOf, PROVIDER_LABEL, padSeq } = require('./store');
-const { runPromptAgent: runPromptAgentCore } = require('./prompt-agent');
+const { runPromptAgent: runPromptAgentCore, buildUpgradeInput, normalizeUpgradeResult } = require('./prompt-agent');
+const { normalizeThinkingLevel } = require('./thinking');
+const { AGENT_PROMPT_IDS, normalizeAgentPromptText } = require('./prompt-modes');
 
 app.setName('小鹿绘境');
 if (process.env.HUIJING_USER_DATA_DIR) {
@@ -276,6 +278,11 @@ function registerIpc() {
     return { canceled: true };
   });
 
+  handle('prompt:getAgentPrompts', async () => store.getAgentPrompts());
+  handle('prompt:saveAgentPrompt', async (_event, payload) => store.saveAgentPrompt(payload && payload.stage, payload && payload.text));
+  handle('prompt:resetAgentPrompt', async (_event, payload) => store.resetAgentPrompt(payload && payload.stage));
+  handle('prompt:upgradeAgentPrompt', async (_event, payload) => upgradeAgentPromptRequest(payload));
+
   handle('update:getState', async () => updateController.getState());
   handle('update:check', async () => updateController.checkForUpdates(true));
   handle('update:download', async () => updateController.download());
@@ -430,6 +437,7 @@ async function runPromptAgentRequest(payload, options = {}) {
   let sources = [];
   if (rawSources.length) sources = rawSources.slice(0, MAX_SOURCE_IMAGES).map(item => store.resolveSource(item));
   const referenceCount = sources.length;
+  const thinkingLevel = normalizeThinkingLevel(payload.thinkingLevel);
   const cleanPayload = {
     prompt,
     mode: payload.mode,
@@ -450,11 +458,43 @@ async function runPromptAgentRequest(payload, options = {}) {
           protocol: profile.protocol, profile, apiKey, modelId,
           prompt: stagePrompt, mode: stage, instruction: '',
           onDelta, onReasoning, signal: options.signal,
+          thinkingLevel, promptOverrides: store.agentPromptOverrides,
           sources: sources.map(item => ({ buffer: item.buffer, mime: item.mime, name: item.name }))
         });
         return result.text;
       }
     });
+  } catch (error) {
+    if (error && error.isUserError) throw error;
+    throw providerFailure(error, profile.protocol, 'refine', apiKey);
+  }
+}
+
+async function upgradeAgentPromptRequest(payload) {
+  if (!payload || typeof payload !== 'object') throw new UserError('升级请求不完整。');
+  const stage = String(payload.stage || '');
+  if (!AGENT_PROMPT_IDS.includes(stage)) throw new UserError('未知的基准提示词。');
+  const currentPrompt = normalizeAgentPromptText(payload.text);
+  const profileId = payload.profileId || store.settings.assistantProfileId;
+  const profile = profileId ? store.getRawProfile(profileId) : null;
+  if (!profile || profile.role !== 'prompt') {
+    throw new UserError('请先在「模型设置」中配置提示词模型，再升级基准提示词。');
+  }
+  const apiKey = store.decryptKey(profile);
+  const modelId = payload.modelId || profile.selectedModel;
+  if (!modelId) throw new UserError('请先在「模型设置」中为提示词模型加载并选择模型。');
+  if (!(profile.models || []).some(model => model.id === modelId && model.kind === 'text')) {
+    throw new UserError('当前提示词模型不可用，请重新打开「模型设置」选择模型。');
+  }
+  const thinkingLevel = normalizeThinkingLevel(payload.thinkingLevel);
+  try {
+    const result = await providers.refinePrompt({
+      protocol: profile.protocol, profile, apiKey, modelId,
+      prompt: buildUpgradeInput(stage, currentPrompt),
+      mode: 'agent-upgrade', instruction: '',
+      thinkingLevel, promptOverrides: store.agentPromptOverrides
+    });
+    return { stage, ...normalizeUpgradeResult(result.text) };
   } catch (error) {
     if (error && error.isUserError) throw error;
     throw providerFailure(error, profile.protocol, 'refine', apiKey);

@@ -165,3 +165,16 @@ test('prompt-agent: malformed plan/check JSON fails clearly instead of silently 
   assert.equal(check.passed, false);
   assert.ok(check.issues.length >= 1);
 });
+
+test('prompt-agent: upgrade input and JSON parsing validate the replacement prompt', () => {
+  const input = agent.buildUpgradeInput('agent-draft', 'CURRENT BASE PROMPT');
+  assert.match(input, /agent-draft/);
+  assert.match(input, /CURRENT BASE PROMPT/);
+  assert.match(input, /assessment/);
+  const parsed = agent.normalizeUpgradeResult('```json\n' + JSON.stringify({
+    assessment: '规则更清楚', problems: ['输出格式不够明确'], upgraded: '  NEW BASE PROMPT  '
+  }) + '\n```');
+  assert.deepEqual(parsed, { upgraded: 'NEW BASE PROMPT', assessment: '规则更清楚', problems: ['输出格式不够明确'] });
+  assert.throws(() => agent.normalizeUpgradeResult('not json'), /升级结果不完整/);
+  assert.throws(() => agent.normalizeUpgradeResult('{"upgraded":"   "}'), /升级结果不完整/);
+});

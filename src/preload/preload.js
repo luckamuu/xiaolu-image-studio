@@ -59,6 +59,10 @@ contextBridge.exposeInMainWorld('huijing', {
   cancelRefine: requestId => invoke('prompt:cancelRefine', { requestId }),
   runPromptAgent: payload => invoke('prompt:runAgent', payload),
   cancelPromptAgent: requestId => invoke('prompt:cancelAgent', { requestId }),
+  getAgentPrompts: () => invoke('prompt:getAgentPrompts'),
+  saveAgentPrompt: payload => invoke('prompt:saveAgentPrompt', payload),
+  resetAgentPrompt: stage => invoke('prompt:resetAgentPrompt', { stage }),
+  upgradeAgentPrompt: payload => invoke('prompt:upgradeAgentPrompt', payload),
   onPromptAgentEvent: callback => {
     if (typeof callback !== 'function') return () => {};
     promptAgentListeners.add(callback);

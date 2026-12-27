@@ -4,10 +4,10 @@
   <h1>小鹿絵境 · AI Image Studio</h1>
   <p>自分だけのローカル AI 画像制作ワークスペース。テキストからの画像生成、参考画像を使った編集、バージョン管理、グループ分けできるギャラリー、4 言語のインターフェースをひとつに。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.2-3b82f6?style=flat-square" alt="release v1.5.2" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.0-3b82f6?style=flat-square" alt="release v1.6.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-39%20passed-22c55e?style=flat-square" alt="39 tests passed" />
+    <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
     <img src="https://img.shields.io/badge/UI-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="English / 简体中文 / 繁體中文 / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@
 
 **[⬇️ Releases から最新版インストーラーをダウンロード](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 現在のバージョン：**v1.5.2**（Windows 10 / 11 · x64）
-- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.5.2-x64.exe`
+- 現在のバージョン：**v1.6.0**（Windows 10 / 11 · x64）
+- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.6.0-x64.exe`
 - インストーラーを実行し、インストール先を選択します。完了するとデスクトップとスタートメニューに「小鹿绘境」のショートカットが作成されます。
 - API Key はご自身で用意してください。クレジットや組み込みの Key は含まれていません。
 - インストーラーは**コード署名されていません**。Windows SmartScreen で「発行元不明」と表示されることがあります。信頼できる場合は「詳細情報 → 実行」を選んでください。対応する Release ページに SHA-256 を記載しています。
@@ -143,7 +143,7 @@
 ```powershell
 pnpm install
 pnpm start        # Electron を開発モードで起動
-pnpm test         # プロンプトモード・ストリーミング・更新状態・プロバイダープリセット・アセット整理・プロンプト Agent のテスト（39 件成功）
+pnpm test         # プロンプトモード・ストリーミング・更新状態・プロバイダープリセット・アセット整理・プロンプト Agent・思考レベルのテスト（42 件成功）
 pnpm dist         # x64 NSIS インストーラーを release/ に生成
 pnpm dist:dir     # release/win-unpacked/ のみ生成
 pnpm dist:publish # ビルドして GitHub Releases に公開（GH_TOKEN が必要）
@@ -173,12 +173,21 @@ release/                  ビルド出力（gitignore 対象）
 
 ### ローカル検証
 
-- `pnpm test`：OpenAI / Gemini / Anthropic アダプター、複数参考画像、カスタム比率、5 種類のプロンプトモードと指示の検証、3 プロトコルのストリーミング最適化、更新状態マシン、プロバイダープリセットとモデル正規化、アセット参照と孤立ファイル整理、プロンプト推敲 Agent の編成、エラー時に Key を漏らさないことを確認する 39 件のテスト。
+- `pnpm test`：OpenAI / Gemini / Anthropic アダプター、複数参考画像、カスタム比率、5 種類のプロンプトモードと指示の検証、3 プロトコルのストリーミング最適化、更新状態マシン、プロバイダープリセットとモデル正規化、アセット参照と孤立ファイル整理、プロンプト推敲 Agent の編成、思考レベルのマッピングとベースプロンプトのアップグレード解析、エラー時に Key を漏らさないことを確認する 42 件のテスト。
 - 実際の Electron 結合テスト（公式形式のローカルモックサーバー）：モデル設定の保存・読み込み、テキストからの生成、続けて編集、複数参考画像、参考画像アップロード、401 エラー、手動モデル、プロンプト最適化（ストリーミング・モード切替・カスタム指示・置換・追加・元に戻す・キャンセル）、更新カード、再起動後の永続化。
 - ギャラリー E2E（隔離コピー）：検索、グループ作成、名前変更、複数選択移動、ドラッグでの分類、グループ削除とファイル整理、解散、すべて選択して削除、空状態、同グループのバージョン切り替え。
 - UI 言語：简体 / 繁體 / English / 日本語 の切り替えと再読み込み後の維持。英語表示でメイン画面、モデル設定、ギャラリー、ダイアログのテキストと属性に翻訳漏れがないことを確認。
 
-## v1.5.2 のハイライト
+## v1.6.0 のハイライト
+
+- プロンプト推敲 Agent に「**思考レベル**」を追加：デフォルト / 低 / 中 / 高 / 最高。選択は Agent の全段階（理解・起草・照合・修正・追加修正）と「プロンプトをアップグレード」に使われます。「デフォルト」では余分なパラメータを送らず、従来の動作を保ちます。
+- プロトコル別のマッピング：OpenAI 互換 / DeepSeek は `reasoning_effort`、Gemini 3+ は `thinkingLevel`（2.5 系は `thinkingBudget`）、Claude は `output_config.effort`。モデルによって対応が異なるため、非対応の場合は「デフォルト」に戻してください。
+- 展開可能な「**ベースプロンプト**」パネルを追加：Agent の 6 段階のシステムプロンプト（理解・起草・照合・自動修正・追加修正・アップグレード）を表示・編集できます。「変更を保存」でローカルの `agent-prompts.json` に保存され、次の推敲 / アップグレードからすぐ使われます。
+- 各ベースプロンプトに「**プロンプトをアップグレード**」ボタン：現在のプロンプトモデルが妥当性を判断し、完全な新版を作って自動で置換・保存します。このアップグレードも現在選択中の思考レベルを使います。「デフォルトに戻す」もあります。
+- ベースプロンプトを編集して保存していない場合、推敲の開始時に保存またはデフォルト復元を促し、古い版が黙って使われないようにします。
+- 単体テスト 42 件が成功（思考レベルのマッピング / リクエストパラメータ / アップグレード結果の解析テストを追加）。新しい思考レベル＋ベースプロンプトの編集・保存・アップグレード・デフォルト復元の E2E も成功。
+
+### v1.5.2 のハイライト
 
 - 推敲 Agent の 5 つのステージのシステムプロンプトすべてに、元の説明は画像生成 / 画像編集モデルに渡すためのプロンプトであり、出力もそのまま画像生成に使われること、チャットの質問ではないので回答・提案・評価・「最適化の説明」を出してはいけないことを明記しました。
 - 各ステージでモデルに送るユーザー内容も「元のプロンプト（ユーザーが画像生成に使う説明）」という見出しに変更しました。

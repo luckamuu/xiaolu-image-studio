@@ -14,7 +14,7 @@
  */
 
 const { UserError } = require('./providers/common');
-const { normalizePromptMode, normalizeInstruction } = require('./prompt-modes');
+const { normalizePromptMode, normalizeInstruction, normalizeAgentPromptText, AGENT_PROMPT_IDS } = require('./prompt-modes');
 
 const MAX_REVISIONS = 2;
 const MAX_ANSWERS_CHARS = 1200;
@@ -191,6 +191,38 @@ function buildCheckInput({ original, goal, instruction, spec, answers, skipQuest
   if (followUp) parts.push('', '【用户后续修改要求（属于明确允许的改动范围）】', followUp, '', '【修改前的上一版提示词（仅用于理解后续修改）】', previousResult || '');
   parts.push('', '【候选提示词】', draft, '', '请按规则逐项核对候选提示词。');
   return parts.join('\n');
+}
+
+const AGENT_STAGE_TITLES = {
+  'agent-plan': '理解与提取（只输出 JSON）',
+  'agent-draft': '起草提示词（只输出最终提示词）',
+  'agent-check': '保真核对（只输出 JSON）',
+  'agent-revise': '自动修订（只输出最终提示词）',
+  'agent-followup': '后续修改（只输出最终提示词）',
+  'agent-upgrade': '升级基准提示词（只输出 JSON）'
+};
+
+/** User message for the "升级提示词" button. */
+function buildUpgradeInput(stage, promptText) {
+  return [
+    '【阶段】', `${stage} · ${AGENT_STAGE_TITLES[stage] || stage}`, '',
+    '【当前基准提示词】', promptText, '',
+    '请判断这份基准提示词是否合理，再只输出包含 assessment / problems / upgraded 的合法 JSON 对象。'
+  ].join('\n');
+}
+
+/** Parse and validate the JSON returned by the prompt-upgrade stage. */
+function normalizeUpgradeResult(text) {
+  const parsed = parseJsonObject(text);
+  if (!parsed || typeof parsed.upgraded !== 'string' || !parsed.upgraded.trim()) {
+    throw new UserError('模型返回的升级结果不完整，请重试。');
+  }
+  const upgraded = normalizeAgentPromptText(parsed.upgraded);
+  return {
+    upgraded,
+    assessment: clip(parsed.assessment, 600),
+    problems: cleanList(parsed.problems, { maxItems: 6, maxChars: 300 })
+  };
 }
 
 /**
@@ -377,5 +409,9 @@ module.exports = {
   buildFollowupInput,
   buildReviseInput,
   buildCheckInput,
+  buildUpgradeInput,
+  normalizeUpgradeResult,
+  AGENT_STAGE_TITLES,
+  AGENT_PROMPT_IDS,
   MAX_REVISIONS
 };

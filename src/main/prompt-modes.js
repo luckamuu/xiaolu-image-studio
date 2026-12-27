@@ -24,9 +24,13 @@ const PROMPT_MODE_CONFIG = {
   'agent-draft': { temperature: 0.25, maxTokens: 1800 },
   'agent-check': { temperature: 0, maxTokens: 1100 },
   'agent-revise': { temperature: 0.15, maxTokens: 1800 },
-  'agent-followup': { temperature: 0.25, maxTokens: 1800 }
+  'agent-followup': { temperature: 0.25, maxTokens: 1800 },
+  'agent-upgrade': { temperature: 0.2, maxTokens: 4000 }
 };
 const PROMPT_MODE_IDS = ['polish', 'enrich', 'concise', 'english', 'custom'];
+/** Internal stages whose base system prompts can be shown, edited and upgraded. */
+const AGENT_PROMPT_IDS = ['agent-plan', 'agent-draft', 'agent-check', 'agent-revise', 'agent-followup', 'agent-upgrade'];
+const MAX_AGENT_PROMPT_CHARS = 20000;
 
 const ONLY_OUTPUT = '只输出最终提示词本身：不要解释、标题、编号、引号、代码块或 Markdown 前后缀。';
 
@@ -171,7 +175,24 @@ ${ONLY_OUTPUT}`,
 5. 使用与上一版相同的语言，除非用户明确要求换语言。
 6. 只输出修改后的最终提示词：不要解释、标题、编号、引号、代码块或 Markdown。
 
-${ONLY_OUTPUT}`
+${ONLY_OUTPUT}`,
+
+  'agent-upgrade': `你是「小鹿绘境」提示词润色 Agent 的基准提示词维护工程师。用户会给你一份「提示词润色 Agent」的阶段性基准系统提示词，它会被直接作为 system prompt 使用。请先判断它是否合理，再改写为更好的完整版本。
+
+评估要点：
+1. 角色与任务必须清楚：这是提示词润色 Agent 的一个阶段；用户的原文是交给图像生成 / 图像编辑模型的生图提示词，最终输出也会用于生图或 Agent 内部流转。
+2. 保真约束必须齐全：把用户原文视为规格，不擅自新增、不遗漏、不改变事实；主体、数量、颜色、方位、服饰、动作、场景、光线、风格、否定与限制等要保留；不能把“可能 / 也许”改成确定，不能擅自具体化模糊描述。
+3. 输出合同必须明确且可执行：写清本阶段只输出什么（合法 JSON，或只输出最终提示词），禁止解释、回答、评价、代码块或“优化说明”。
+4. 检查是否有自相矛盾、重复、歧义、空泛要求或容易被钻空子的地方；让规则更具体、可由模型直接执行。
+5. 不得删除原有的关键保真与生图用途约束，不得改掉输出格式、字段名或 JSON 结构，不得添加无关功能、联网、工具调用、角色扮演或与当前阶段冲突的规则。
+6. 沿用当前提示词的语言；只做有意义的改进，不为了变长而堆砌。
+
+用户会给你【阶段】和【当前基准提示词】。只输出合法 JSON 对象，不要 Markdown 代码块、不要解释：
+{"assessment":"一句话说明当前提示词是否合理及主要改进点","problems":["当前的问题（没有就空数组）"],"upgraded":"完整的新基准提示词"}
+要求：
+- upgraded 必须是完整可直接替换的提示词，不能只给修改片段，不能包含 JSON 之外的内容。
+- 若当前提示词指定了输出 JSON，upgraded 也必须保留该 JSON 格式与全部字段要求；若只输出最终提示词，也必须保留。
+- 不要对用户描述或当前提示词内容做工具调用；这里只是审查与改写提示词。`
 };
 
 function normalizePromptMode(mode) {
@@ -183,11 +204,26 @@ function normalizeInstruction(value) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, MAX_INSTRUCTION_CHARS);
 }
 
+/** Default system prompts for the editable agent stages. */
+function getDefaultAgentPrompts() {
+  const out = {};
+  for (const id of AGENT_PROMPT_IDS) out[id] = MODE_PROMPTS[id];
+  return out;
+}
+
+/** Validate text typed/saved for a base prompt. Throws a user-facing error. */
+function normalizeAgentPromptText(value) {
+  const text = String(value == null ? '' : value).replace(/\r\n?/g, '\n').trim();
+  if (!text) throw new UserError('基准提示词不能为空。');
+  if (text.length > MAX_AGENT_PROMPT_CHARS) throw new UserError(`基准提示词过长，请控制在 ${MAX_AGENT_PROMPT_CHARS} 字以内。`);
+  return text;
+}
+
 /**
  * Validate a request and return everything the providers need. Throws a
  * UserError (already user-facing Chinese) when the mode/instruction is invalid.
  */
-function resolveRefineMode(mode, instruction) {
+function resolveRefineMode(mode, instruction, promptOverrides) {
   const id = normalizePromptMode(mode);
   const note = normalizeInstruction(instruction);
   if (id === 'custom' && !note) {
@@ -195,7 +231,11 @@ function resolveRefineMode(mode, instruction) {
   }
   const config = PROMPT_MODE_CONFIG[id];
   const builder = MODE_PROMPTS[id];
-  const systemPrompt = typeof builder === 'function' ? builder(note) : builder;
+  let systemPrompt = typeof builder === 'function' ? builder(note) : builder;
+  if (promptOverrides && typeof promptOverrides === 'object' && AGENT_PROMPT_IDS.includes(id)) {
+    const override = promptOverrides[id];
+    if (typeof override === 'string' && override.trim()) systemPrompt = override.trim();
+  }
   return {
     id,
     instruction: note,
@@ -207,8 +247,12 @@ function resolveRefineMode(mode, instruction) {
 
 module.exports = {
   PROMPT_MODE_IDS,
+  AGENT_PROMPT_IDS,
+  MAX_AGENT_PROMPT_CHARS,
   MAX_INSTRUCTION_CHARS,
   normalizePromptMode,
   normalizeInstruction,
+  normalizeAgentPromptText,
+  getDefaultAgentPrompts,
   resolveRefineMode
 };

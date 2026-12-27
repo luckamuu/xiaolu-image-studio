@@ -34,6 +34,7 @@ function openAIAgentStage(body) {
   const system = messages.filter(message => message.role === 'system')
     .map(message => typeof message.content === 'string' ? message.content : '')
     .join('\n');
+  if (system.includes('基准提示词维护工程师')) return 'upgrade';
   if (system.includes('「理解与提取」步骤')) return 'plan';
   if (system.includes('「保真核对」步骤')) return 'check';
   if (system.includes('「修订」步骤')) return 'revise';
@@ -64,6 +65,13 @@ function openAIAgentReply(stage, userText) {
   }
   if (stage === 'revise') return '模拟修订修订版：一只白猫坐在窗台。';
   if (stage === 'followup') return '后续修订版：雨夜的海边灯塔，暖金色窗光照亮薄雾。';
+  if (stage === 'upgrade') {
+    return JSON.stringify({
+      assessment: '模拟评估：已加强生图输出格式与保真约束',
+      problems: ['需要更明确地要求只输出最终提示词'],
+      upgraded: '你是「小鹿绘境」提示词润色 Agent 的「起草」步骤。E2E 升级基准提示词：用户会把你的输出直接交给图像生成 / 图像编辑模型，只输出最终提示词。'
+    });
+  }
   return REFINED;
 }
 

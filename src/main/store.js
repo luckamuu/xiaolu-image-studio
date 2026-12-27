@@ -7,6 +7,7 @@ const { safeStorage, nativeImage } = require('electron');
 const { normalizeModel, sanitizeModels, validateBaseUrl } = require('./capabilities');
 const { UserError } = require('./providers/common');
 const { collectReferencedAssets, collectRemovedAssetCandidates, findOrphanAssetNames, isManagedAssetName } = require('./asset-gc');
+const { AGENT_PROMPT_IDS, getDefaultAgentPrompts, normalizeAgentPromptText } = require('./prompt-modes');
 
 const PROVIDER_LABEL = { openai: 'OpenAI', gemini: 'Google Gemini', anthropic: 'Anthropic Claude' };
 const PROVIDER_BASE = {
@@ -106,8 +107,10 @@ class Store {
     this.assetsDir = path.join(baseDir, 'assets');
     this.settingsFile = path.join(baseDir, 'settings.json');
     this.libraryFile = path.join(baseDir, 'library.json');
+    this.agentPromptsFile = path.join(baseDir, 'agent-prompts.json');
     this.settings = null;
     this.library = null;
+    this.agentPromptOverrides = {};
   }
 
   init() {
@@ -129,6 +132,7 @@ class Store {
     this.normalizeLibrary();
     this.saveSettings();
     this.saveLibrary();
+    this.loadAgentPromptOverrides();
     // Only sweep when library.json was actually loaded. A missing/corrupt
     // library falls back to an empty list above, and treating that as "no
     // references" would delete every image on disk.
@@ -232,6 +236,51 @@ class Store {
 
   saveSettings() { writeJsonAtomic(this.settingsFile, this.settings); }
   saveLibrary() { writeJsonAtomic(this.libraryFile, this.library); }
+
+  loadAgentPromptOverrides() {
+    this.agentPromptOverrides = {};
+    const raw = readJsonSafe(this.agentPromptsFile, null);
+    const source = raw && raw.overrides && typeof raw.overrides === 'object' ? raw.overrides : null;
+    if (!source) return;
+    for (const id of AGENT_PROMPT_IDS) {
+      const value = source[id];
+      if (typeof value !== 'string') continue;
+      let text;
+      try { text = normalizeAgentPromptText(value); } catch { continue; }
+      if (text) this.agentPromptOverrides[id] = text;
+    }
+  }
+
+  saveAgentPromptOverrides() {
+    writeJsonAtomic(this.agentPromptsFile, { version: 1, overrides: this.agentPromptOverrides });
+  }
+
+  getAgentPrompts() {
+    const defaults = getDefaultAgentPrompts();
+    return AGENT_PROMPT_IDS.map(id => ({
+      id,
+      text: this.agentPromptOverrides[id] || defaults[id],
+      defaultText: defaults[id],
+      customized: Object.prototype.hasOwnProperty.call(this.agentPromptOverrides, id)
+    }));
+  }
+
+  saveAgentPrompt(stage, rawText) {
+    if (!AGENT_PROMPT_IDS.includes(stage)) throw new UserError('未知的基准提示词。');
+    const text = normalizeAgentPromptText(rawText);
+    const defaults = getDefaultAgentPrompts();
+    if (text === defaults[stage].replace(/\r\n?/g, '\n').trim()) delete this.agentPromptOverrides[stage];
+    else this.agentPromptOverrides[stage] = text;
+    this.saveAgentPromptOverrides();
+    return this.getAgentPrompts();
+  }
+
+  resetAgentPrompt(stage) {
+    if (!AGENT_PROMPT_IDS.includes(stage)) throw new UserError('未知的基准提示词。');
+    delete this.agentPromptOverrides[stage];
+    this.saveAgentPromptOverrides();
+    return this.getAgentPrompts();
+  }
 
   getRawProfile(profileId) { return this.settings.profiles.find(p => p.id === profileId) || null; }
   getRawRecord(recordId) { return this.library.records.find(r => r.id === recordId) || null; }

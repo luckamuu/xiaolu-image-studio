@@ -5,6 +5,7 @@ const { toFile } = require('openai');
 const { UserError, cleanRefinedText, toSourceList } = require('./common');
 const { resolveRefineMode } = require('../prompt-modes');
 const { normalizeModel, sanitizeParams } = require('../capabilities');
+const { openAIReasoningEffort } = require('../thinking');
 
 // GPT Image 2 family accepts flexible WIDTHxHEIGHT sizes (multiples of 16,
 // edge <= 3840, long/short <= 3:1, 655,360..8,294,400 pixels). These are the
@@ -238,10 +239,11 @@ function streamDeltaParts(chunk) {
  * When `onDelta` is supplied the request streams token by token; otherwise it
  * uses the original non-streaming call. `signal` aborts either form.
  */
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, onReasoning, signal }) {
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, onReasoning, signal, thinkingLevel, promptOverrides }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
-  const refineMode = resolveRefineMode(mode, instruction);
+  const refineMode = resolveRefineMode(mode, instruction, promptOverrides);
+  const reasoningEffort = openAIReasoningEffort(thinkingLevel);
   const streaming = typeof onDelta === 'function';
   const client = makeClient(profile, apiKey, 120000);
   const text = String(prompt).trim();
@@ -265,6 +267,7 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
     ],
     temperature: refineMode.temperature,
     max_tokens: refineMode.maxTokens,
+    ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
     ...(streaming ? { stream: true } : {})
   }, signal ? { signal } : undefined);
 

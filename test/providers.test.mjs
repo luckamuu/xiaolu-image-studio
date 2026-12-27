@@ -10,6 +10,7 @@ const gemini = require('../src/main/providers/gemini.js');
 const anthropic = require('../src/main/providers/anthropic.js');
 const { friendlyError } = require('../src/main/providers/common.js');
 const { resolveRefineMode, normalizePromptMode, normalizeInstruction, PROMPT_MODE_IDS } = require('../src/main/prompt-modes.js');
+const thinking = require('../src/main/thinking.js');
 
 // A valid 1×1 transparent PNG, enough for SDK and response checks.
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -569,6 +570,71 @@ test('Anthropic: prompt optimization streams text_delta events and honours the s
   assert.equal(body.stream, true);
   assert.match(body.system, /英文/);
   assert.equal(body.max_tokens, 1400);
+});
+
+test('thinking levels: normalized value maps to each protocol, auto stays omitted', () => {
+  assert.deepEqual(thinking.THINKING_LEVELS, ['auto', 'low', 'medium', 'high', 'max']);
+  assert.equal(thinking.normalizeThinkingLevel('HIGH'), 'high');
+  assert.equal(thinking.normalizeThinkingLevel('bogus'), 'auto');
+  assert.equal(thinking.normalizeThinkingLevel(null), 'auto');
+  assert.equal(thinking.openAIReasoningEffort('auto'), null);
+  assert.equal(thinking.openAIReasoningEffort('low'), 'low');
+  assert.equal(thinking.openAIReasoningEffort('max'), 'max');
+  assert.deepEqual(thinking.geminiThinkingConfig('gemini-3.8-flash', 'medium'), { thinkingLevel: 'medium' });
+  assert.deepEqual(thinking.geminiThinkingConfig('gemini-3.8-flash', 'max'), { thinkingLevel: 'high' });
+  assert.deepEqual(thinking.geminiThinkingConfig('gemini-2.5-flash', 'low'), { thinkingBudget: 1024 });
+  assert.equal(thinking.geminiThinkingConfig('gemini-2.5-flash', 'auto'), null);
+  assert.equal(thinking.anthropicOutputConfig('auto'), null);
+  assert.deepEqual(thinking.anthropicOutputConfig('high'), { effort: 'high' });
+});
+
+test('thinking levels and custom base prompts reach the three provider request bodies', async () => {
+  const thinking = require('../src/main/thinking.js');
+  const override = 'CUSTOM AGENT DRAFT PROMPT — 只输出最终提示词';
+  const overrides = { 'agent-draft': override };
+
+  requests.length = 0;
+  await openai.refinePrompt({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'deepseek-chat',
+    prompt: '画一个雨夜灯塔', mode: 'agent-draft', thinkingLevel: 'high', promptOverrides: overrides
+  });
+  let body = JSON.parse(requests.filter(r => r.path === '/v1/chat/completions').pop().body.toString('utf8'));
+  assert.equal(body.messages[0].content, override);
+  assert.equal(body.reasoning_effort, 'high');
+
+  requests.length = 0;
+  await openai.refinePrompt({
+    profile: { baseUrl: base + '/v1' }, apiKey: 'test-openai-key', modelId: 'deepseek-chat',
+    prompt: '画一个雨夜灯塔', mode: 'agent-draft', thinkingLevel: 'auto'
+  });
+  body = JSON.parse(requests.filter(r => r.path === '/v1/chat/completions').pop().body.toString('utf8'));
+  assert.equal(Object.prototype.hasOwnProperty.call(body, 'reasoning_effort'), false);
+
+  requests.length = 0;
+  await gemini.refinePrompt({
+    profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-3.8-flash',
+    prompt: '画一个雨夜灯塔', mode: 'agent-draft', thinkingLevel: 'medium', promptOverrides: overrides
+  });
+  body = JSON.parse(requests.find(r => r.path.endsWith(':generateContent')).body.toString('utf8'));
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, 'medium');
+  assert.ok(JSON.stringify(body.systemInstruction).includes(override));
+
+  requests.length = 0;
+  await gemini.refinePrompt({
+    profile: { baseUrl: base }, apiKey: 'test-gemini-key', modelId: 'gemini-2.5-flash',
+    prompt: '画一个雨夜灯塔', mode: 'agent-draft', thinkingLevel: 'low'
+  });
+  body = JSON.parse(requests.find(r => r.path.endsWith(':generateContent')).body.toString('utf8'));
+  assert.equal(body.generationConfig.thinkingConfig.thinkingBudget, 1024);
+
+  requests.length = 0;
+  await anthropic.refinePrompt({
+    profile: { baseUrl: base }, apiKey: 'test-ant-key', modelId: 'claude-sonnet-latest',
+    prompt: '画一个雨夜灯塔', mode: 'agent-draft', thinkingLevel: 'low', promptOverrides: overrides
+  });
+  body = JSON.parse(requests.find(r => r.path === '/v1/messages').body.toString('utf8'));
+  assert.deepEqual(body.output_config, { effort: 'low' });
+  assert.equal(body.system, override);
 });
 
 test('friendlyError: safe, useful Chinese messages and never leaks API keys', () => {

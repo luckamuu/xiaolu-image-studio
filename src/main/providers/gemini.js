@@ -4,6 +4,7 @@ const { GoogleGenAI } = require('@google/genai');
 const { UserError, cleanRefinedText, toSourceList } = require('./common');
 const { resolveRefineMode } = require('../prompt-modes');
 const { normalizeModel, sanitizeParams } = require('../capabilities');
+const { geminiThinkingConfig } = require('../thinking');
 
 /** The official Gemini endpoint defaults to v1beta; accept a base URL that already includes a version. */
 function normalizeGeminiEndpoint(raw) {
@@ -131,10 +132,11 @@ function geminiThoughtText(response) {
  * Prompt optimization with a Gemini text model. Streams token by token when
  * `onDelta` is supplied; accepts an AbortSignal for cancellation otherwise.
  */
-async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, onReasoning, signal }) {
+async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources, mode, instruction, onDelta, onReasoning, signal, thinkingLevel, promptOverrides }) {
   if (!prompt || !String(prompt).trim()) throw new UserError('请先写下你想要的画面或修改想法，再使用润色。');
   if (!modelId) throw new UserError('尚未为提示词模型选择模型，请先在「模型设置」中加载并选择模型。');
-  const refineMode = resolveRefineMode(mode, instruction);
+  const refineMode = resolveRefineMode(mode, instruction, promptOverrides);
+  const thinkingConfig = geminiThinkingConfig(modelId, thinkingLevel);
   const streaming = typeof onDelta === 'function';
   const client = makeClient(profile, apiKey, 120000);
   const text = String(prompt).trim();
@@ -153,6 +155,7 @@ async function refinePrompt({ profile, apiKey, modelId, prompt, source, sources,
     systemInstruction: refineMode.systemPrompt,
     temperature: refineMode.temperature,
     maxOutputTokens: refineMode.maxTokens,
+    ...(thinkingConfig ? { thinkingConfig } : {}),
     ...(signal ? { abortSignal: signal } : {})
   };
   const request = (parts, stream) => {

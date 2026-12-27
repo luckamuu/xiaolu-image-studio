@@ -4,10 +4,10 @@
   <h1>小鹿繪境 · Xiaolu Huijing Image Studio</h1>
   <p>一個屬於你的本地 AI 圖像創作工作臺：文生圖、帶圖改圖、繼續修改、版本分組圖庫，四語言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.5.2-3b82f6?style=flat-square" alt="release v1.5.2" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.0-3b82f6?style=flat-square" alt="release v1.6.0" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
-    <img src="https://img.shields.io/badge/tests-39%20passed-22c55e?style=flat-square" alt="39 tests passed" />
+    <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
     <img src="https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20English%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-8b5cf6?style=flat-square" alt="簡體中文 / 繁體中文 / English / 日本語" />
   </p>
   <p>
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下載最新版安裝包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 當前版本：**v1.5.2**（Windows 10 / 11 · x64）
-- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.5.2-x64.exe`
+- 當前版本：**v1.6.0**（Windows 10 / 11 · x64）
+- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.6.0-x64.exe`
 - 雙擊安裝，選擇安裝目錄；安裝完成後會創建桌面和開始菜單快捷方式（「小鹿繪境」）。
 - 需要自己的 API Key，軟件不附帶任何額度或內置 Key。
 - 當前安裝包**未配置代碼簽名證書**；Windows SmartScreen 可能提示「未知發佈者」，可點「更多信息 → 仍要運行」。安裝包 SHA-256 會寫在對應 Release 的說明裡，可自行校驗。
@@ -143,7 +143,7 @@
 ```powershell
 pnpm install
 pnpm start        # 開發模式啟動 Electron
-pnpm test         # 提示詞模式/流式接口/更新狀態機/服務商預設/資源清理/潤色 Agent 測試（當前 39 項全過）
+pnpm test         # 提示詞模式/流式接口/更新狀態機/服務商預設/資源清理/潤色 Agent/思考等級測試（當前 42 項全過）
 pnpm dist         # 打包 x64 NSIS 安裝包到 release/
 pnpm dist:dir     # 只生成 release/win-unpacked/
 pnpm dist:publish # 打包並發佈到 GitHub Releases（需要 GH_TOKEN）
@@ -173,12 +173,21 @@ release/                  打包輸出（已 gitignore）
 
 ### 本地測試
 
-- `pnpm test`：39 項測試，覆蓋 OpenAI / Gemini / Anthropic 適配、多參考圖、自定義比例、提示詞 5 種模式與指令校驗、三協議流式優化、更新狀態機、服務商預設與模型正規化、資源引用與孤兒清理、提示詞潤色 Agent 編排，以及錯誤信息不洩露 Key。
+- `pnpm test`：42 項測試，覆蓋 OpenAI / Gemini / Anthropic 適配、多參考圖、自定義比例、提示詞 5 種模式與指令校驗、三協議流式優化、更新狀態機、服務商預設與模型正規化、資源引用與孤兒清理、提示詞潤色 Agent 編排、思考等級映射與基準提示詞升級解析，以及錯誤信息不洩露 Key。
 - 另做過真實 Electron 聯調（本地官方格式 mock server）：模型設置保存/讀取、文生圖、繼續修改、多參考圖、上傳參考圖、401 錯誤、手動模型、提示詞優化（流式/模式切換/自定義要求/替換/追加/撤銷/取消）、更新卡片與重啟持久化。
 - 圖庫 E2E（臨時副本）：搜索、建組、重命名、多選移動、拖拽歸類、整組刪除 + 文件清理、解散、全選刪除、空狀態、同組版本切換。
 - 界面語言：簡體 / 繁體 / English / 日本語 切換與刷新保持；英文模式掃描主界面、模型設置、圖庫和彈窗的文案及屬性無漏翻。
 
-## 版本亮點 · v1.5.2
+## 版本亮點 · v1.6.0
+
+- 提示詞潤色 Agent 新增「**思考等級**」：預設 / 低 / 中 / 高 / 最高。選擇會用於 Agent 的每個階段（理解、起草、核對、修訂、後續修改），也用於「升級提示詞」；留「預設」時不額外傳參數，保持原本行為。
+- 各協議映射：OpenAI 相容 / DeepSeek 用 `reasoning_effort`；Gemini 3+ 用 `thinkingLevel`（2.5 系列用 `thinkingBudget`）；Claude 用 `output_config.effort`。不同模型支援不同；若不支援，改回「預設」即可。
+- 新增可展開的「**基準提示詞**」面板：可檢視並編輯 Agent 六個階段的系統提示詞（理解描述 / 起草提示詞 / 逐項核對 / 自動修訂 / 後續修改 / 升級提示詞）。修改後點「儲存修改」會持久保存到本機 `agent-prompts.json`，下一次潤色 / 升級立即使用你的版本。
+- 每份基準提示詞都有「**升級提示詞**」：用目前提示詞模型判斷是否合理，產生完整新版並自動替換、保存；這個升級也使用目前選擇的思考等級。另有「恢復預設」。
+- 如果改了基準提示詞但還沒保存，點開始潤色會提示先保存或恢復預設，不會用舊版悄悄運行。
+- 42 項單元測試通過（新增思考等級映射 / 請求參數 / 升級結果解析測試），新增的思考等級 + 基準提示詞編輯 / 儲存 / 升級 / 恢復預設 E2E 通過。
+
+### v1.5.2 亮點
 
 - 潤色 Agent 的五個階段系統提示都明確寫出：使用者原文是交給圖像生成 / 圖像編輯模型的生圖提示詞，輸出的提示詞會直接拿來生圖，不是聊天問題或解釋請求；不要輸出回答、建議、評價或「優化說明」。
 - 每一步發給模型的使用者內容也改標為「原始提示詞（這是使用者用來生圖的描述）」。

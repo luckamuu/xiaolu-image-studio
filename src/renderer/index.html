@@ -627,6 +627,43 @@
         <input id="promptLabInstruction" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="例如：更有电影感，保留人物不变，画面更干净">
       </div>
 <p class="promptlab-refnote" id="promptLabRefNote" hidden></p>
+<button class="promptlab-base-toggle" id="promptLabBaseToggle" type="button" aria-expanded="false" aria-controls="promptLabBase">
+<span class="promptlab-base-toggle-title">基准提示词</span>
+<span class="promptlab-base-toggle-desc">查看并编辑 Agent 的系统提示词</span>
+<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+</button>
+<section class="promptlab-base" id="promptLabBase" hidden>
+<div class="promptlab-base-tabs" id="promptLabBaseTabs" role="tablist" aria-label="基准提示词阶段">
+<button class="promptlab-base-tab" type="button" role="tab" aria-selected="false" data-base-stage="agent-plan">理解描述</button>
+<button class="promptlab-base-tab is-active" type="button" role="tab" aria-selected="true" data-base-stage="agent-draft">起草提示词</button>
+<button class="promptlab-base-tab" type="button" role="tab" aria-selected="false" data-base-stage="agent-check">逐项核对</button>
+<button class="promptlab-base-tab" type="button" role="tab" aria-selected="false" data-base-stage="agent-revise">自动修订</button>
+<button class="promptlab-base-tab" type="button" role="tab" aria-selected="false" data-base-stage="agent-followup">后续修改</button>
+<button class="promptlab-base-tab" type="button" role="tab" aria-selected="false" data-base-stage="agent-upgrade">升级提示词</button>
+</div>
+<div class="promptlab-base-head"><span class="promptlab-base-title">系统提示词</span><span class="promptlab-base-flag" id="promptLabBaseFlag"></span></div>
+<textarea class="promptlab-base-editor" id="promptLabBaseEditor" spellcheck="false" data-no-i18n aria-label="基准提示词"></textarea>
+<div class="promptlab-base-bar">
+<span class="promptlab-base-status" id="promptLabBaseStatus"></span>
+<div class="promptlab-base-actions">
+<button class="btn promptlab-ghost-btn" id="promptLabBaseResetBtn" type="button">恢复默认</button>
+<button class="btn promptlab-ghost-btn" id="promptLabBaseSaveBtn" type="button">保存修改</button>
+<button class="btn btn-primary" id="promptLabBaseUpgradeBtn" type="button">升级提示词</button>
+</div>
+</div>
+<p class="promptlab-base-hint">修改后点「保存修改」才会用于下一次润色。请保留本阶段必须的输出格式（例如只输出 JSON / 只输出最终提示词）。「升级提示词」会用当前模型判断合理性并替换，同样使用下方选择的思考等级。</p>
+</section>
+<div class="promptlab-thinking-row">
+<label for="promptLabThinking">思考等级</label>
+<select id="promptLabThinking" aria-label="思考等级">
+<option value="auto">默认</option>
+<option value="low">低</option>
+<option value="medium">中</option>
+<option value="high">高</option>
+<option value="max">最高</option>
+</select>
+<span class="promptlab-thinking-hint">用于润色 Agent 和基准提示词升级</span>
+</div>
 <div class="promptlab-agent" id="promptLabAgent">
 <div class="pa-step" data-agent-step="plan"><span class="pa-num">1</span><span class="pa-label">理解描述</span></div>
 <span class="pa-arrow" aria-hidden="true">→</span>

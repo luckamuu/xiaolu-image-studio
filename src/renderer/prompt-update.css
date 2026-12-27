@@ -239,6 +239,53 @@
 .promptlab-actions .btn:disabled { opacity: .45; cursor: default; transform: none; filter: none; box-shadow: none; }
 
 /* ============ Prompt-polish agent ============ */
+.promptlab-base-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 9px;
+  padding: 8px 11px;
+  border: 1px solid #e2e9f5;
+  border-radius: 11px;
+  background: #fbfcff;
+  color: #51617f;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.promptlab-base-toggle:hover { border-color: #c9d6f1; background: #f8faff; }
+.promptlab-base-toggle-title { flex: none; color: #34435f; font-size: 11px; font-weight: 700; }
+.promptlab-base-toggle-desc { flex: 1; min-width: 0; overflow: hidden; color: #95a2b8; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.promptlab-base-toggle .icon { flex: none; width: 12px; height: 12px; color: #9ba8bd; transition: transform .18s ease; }
+.promptlab-base-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.promptlab-base { margin: 0 0 10px; padding: 10px 11px 10px; border: 1px solid #dfe8f6; border-radius: 13px; background: #f8faff; }
+.promptlab-base-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.promptlab-base-tab { padding: 4px 9px; border: 1px solid #e1e8f3; border-radius: 7px; background: #fff; color: #7a88a3; font-family: inherit; font-size: 10px; font-weight: 650; cursor: pointer; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.promptlab-base-tab:hover { border-color: #c7d5f3; color: #445fd0; }
+.promptlab-base-tab.is-active { border-color: #a8b9f6; background: #edf2ff; color: #3854c5; }
+.promptlab-base-tab.has-draft::after { content: " •"; color: #d28b2e; }
+.promptlab-base-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.promptlab-base-title { color: #536380; font-size: 10.5px; font-weight: 700; }
+.promptlab-base-flag { color: #ae7b35; font-size: 9.5px; font-weight: 700; }
+.promptlab-base-editor { display: block; width: 100%; height: 172px; padding: 10px 11px; resize: none; border: 1px solid #dbe4f2; border-radius: 10px; background: #fff; color: #34435f; font-family: var(--font); font-size: 11px; line-height: 1.65; outline: none; white-space: pre-wrap; overflow-y: auto; scrollbar-width: thin; }
+.promptlab-base-editor:focus { border-color: #8ea5f9; box-shadow: 0 0 0 3px rgba(67, 100, 247, .085); }
+.promptlab-base-editor:disabled { background: #f2f5fa; color: #9aa7bc; }
+.promptlab-base-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
+.promptlab-base-status { flex: 1 1 160px; min-width: 0; color: #7e8ca5; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.promptlab-base-status.is-error { color: #a55245; }
+.promptlab-base-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.promptlab-base-actions .btn { height: 30px; padding: 0 10px; border-radius: 9px; font-size: 10.5px; }
+.promptlab-base-actions .btn:disabled { opacity: .45; cursor: default; transform: none; filter: none; box-shadow: none; }
+.promptlab-base-hint { margin: 7px 0 0; color: #97a2b8; font-size: 9.5px; line-height: 1.6; }
+.promptlab-thinking-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 8px; margin: 0 0 10px; padding: 7px 11px; border: 1px solid #e3eaf6; border-radius: 11px; background: #fcfdff; color: #66748f; font-size: 10.5px; }
+.promptlab-thinking-row label { flex: none; color: #4c5c7b; font-size: 10.5px; font-weight: 700; }
+.promptlab-thinking-row select { height: 27px; padding: 0 22px 0 8px; border: 1px solid #d7e1f1; border-radius: 7px; background: #fff; color: #35435d; font-family: inherit; font-size: 10.5px; font-weight: 650; outline: none; }
+.promptlab-thinking-row select:focus { border-color: #8ea5f9; box-shadow: 0 0 0 3px rgba(67, 100, 247, .085); }
+.promptlab-thinking-row select:disabled { color: #9aa5b9; background: #f3f6fb; }
+.promptlab-thinking-hint { color: #9aa5b9; font-size: 9.5px; line-height: 1.5; }
+
 .promptlab-agent {
   display: flex;
   align-items: center;
@@ -317,6 +364,9 @@
   .promptlab-pane { min-height: 205px; }
   .promptlab-text { min-height: 150px; max-height: 190px; }
   .promptlab-agent { margin-bottom: 8px; padding-top: 6px; padding-bottom: 6px; }
+  .promptlab-base { margin-bottom: 8px; padding: 8px 9px 9px; }
+  .promptlab-base-editor { height: 126px; }
+  .promptlab-thinking-row { margin-bottom: 8px; padding: 5px 9px; }
   .promptlab-spec { max-height: 86px; }
   .promptlab-questions { min-height: 150px; }
   .promptlab-chat { margin-top: 8px; padding-top: 7px; padding-bottom: 8px; }

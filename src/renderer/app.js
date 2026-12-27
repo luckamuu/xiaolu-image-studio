@@ -51,6 +51,7 @@
   const state = {
     app: null,
     providerPresets: [],
+    agentPrompts: [],
     profiles: [],
     mainProfileId: null,
     assistantProfileId: null,
@@ -1393,6 +1394,8 @@
   const MAX_PROMPT_CHARS = 1000;
   const PROMPT_MODES = ['polish', 'enrich', 'concise', 'english', 'custom'];
   const PROMPT_MODE_STORAGE_KEY = 'huijing.promptMode';
+  const PROMPT_THINKING_STORAGE_KEY = 'huijing.promptThinking';
+  const PROMPT_THINKING_LEVELS = ['auto', 'low', 'medium', 'high', 'max'];
   let promptLabTimer = null;
 
   function promptLabModel() {
@@ -1409,6 +1412,33 @@
       if (value && value !== 'custom' && PROMPT_MODES.includes(value)) return value;
     } catch { /* storage may be unavailable */ }
     return 'polish';
+  }
+
+  function savedPromptThinking() {
+    try {
+      const value = localStorage.getItem(PROMPT_THINKING_STORAGE_KEY);
+      if (value && PROMPT_THINKING_LEVELS.includes(value)) return value;
+    } catch { /* storage may be unavailable */ }
+    return 'auto';
+  }
+
+  function agentPromptEntry(stage) {
+    return (state.agentPrompts || []).find(item => item && item.id === stage) || null;
+  }
+
+  function promptBaseDraft(lab) {
+    const stage = lab.baseStage;
+    if (lab.baseEdits && Object.prototype.hasOwnProperty.call(lab.baseEdits, stage)) return lab.baseEdits[stage];
+    const entry = agentPromptEntry(stage);
+    return entry ? entry.text : '';
+  }
+
+  function promptBaseHasUnsaved(lab) {
+    const edits = lab.baseEdits || {};
+    return Object.keys(edits).some(stage => {
+      const entry = agentPromptEntry(stage);
+      return !entry || edits[stage] !== entry.text;
+    });
   }
 
   function stopPromptLabTimer() {
@@ -1582,6 +1612,199 @@
     }
   }
 
+  function renderPromptLabBase(lab) {
+    const toggle = $('#promptLabBaseToggle');
+    if (toggle) toggle.setAttribute('aria-expanded', String(!!lab.baseOpen));
+    const panel = $('#promptLabBase');
+    if (!panel) return;
+    panel.hidden = !lab.baseOpen;
+    if (!lab.baseOpen) return;
+    const edits = lab.baseEdits || {};
+    $$('#promptLabBaseTabs [data-base-stage]').forEach(button => {
+      const stage = button.dataset.baseStage;
+      const active = stage === lab.baseStage;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+      const entry = agentPromptEntry(stage);
+      const draft = Object.prototype.hasOwnProperty.call(edits, stage) ? edits[stage] : (entry ? entry.text : '');
+      button.classList.toggle('has-draft', !!entry && draft !== entry.text);
+    });
+    const stage = lab.baseStage;
+    const entry = agentPromptEntry(stage);
+    const draft = promptBaseDraft(lab);
+    const editor = $('#promptLabBaseEditor');
+    if (editor) {
+      if (document.activeElement !== editor || editor.value !== draft) editor.value = draft;
+      editor.disabled = !!lab.loading || !!lab.baseBusy || !entry;
+    }
+    const dirty = !!entry && draft !== entry.text;
+    setPromptLabLabel($('#promptLabBaseFlag'), dirty ? '有未保存修改' : (entry && entry.customized ? '已自定义' : ''));
+    const busy = !!lab.baseBusy;
+    let status = lab.baseMessage || '';
+    if (busy) {
+      status = lab.baseBusyKind === 'upgrade' ? '模型正在判断合理性并升级…'
+        : lab.baseBusyKind === 'reset' ? '正在恢复默认…' : '正在保存…';
+    }
+    const statusEl = $('#promptLabBaseStatus');
+    if (statusEl) {
+      statusEl.classList.toggle('is-error', !!lab.baseMessageIsError);
+      setPromptLabLabel(statusEl, status);
+    }
+    const saveBtn = $('#promptLabBaseSaveBtn');
+    if (saveBtn) saveBtn.disabled = busy || !!lab.loading || !dirty;
+    const resetBtn = $('#promptLabBaseResetBtn');
+    if (resetBtn) resetBtn.disabled = busy || !!lab.loading || (!dirty && !(entry && entry.customized));
+    const upgradeBtn = $('#promptLabBaseUpgradeBtn');
+    if (upgradeBtn) upgradeBtn.disabled = busy || !!lab.loading || !entry || !draft.trim();
+  }
+
+  function togglePromptLabBase() {
+    const lab = state.promptLab;
+    if (!lab) return;
+    lab.baseOpen = !lab.baseOpen;
+    if (lab.baseOpen && !lab.baseStage) lab.baseStage = 'agent-draft';
+    lab.baseMessage = '';
+    lab.baseMessageIsError = false;
+    renderPromptLab();
+  }
+
+  function selectPromptBaseStage(stage) {
+    const lab = state.promptLab;
+    if (!lab || !stage || lab.baseStage === stage) return;
+    lab.baseStage = stage;
+    lab.baseMessage = '';
+    lab.baseMessageIsError = false;
+    renderPromptLab();
+  }
+
+  function updatePromptBaseDraft(value) {
+    const lab = state.promptLab;
+    if (!lab || lab.loading || lab.baseBusy) return;
+    const stage = lab.baseStage;
+    const entry = agentPromptEntry(stage);
+    if (!entry) return;
+    const text = String(value == null ? '' : value);
+    if (text === entry.text) delete lab.baseEdits[stage];
+    else lab.baseEdits[stage] = text;
+    lab.baseMessage = '';
+    lab.baseMessageIsError = false;
+    renderPromptLabBase(lab);
+  }
+
+  async function savePromptBaseDraft() {
+    const lab = state.promptLab;
+    if (!lab || lab.baseBusy || lab.loading) return;
+    const stage = lab.baseStage;
+    const text = promptBaseDraft(lab);
+    if (!text.trim()) {
+      lab.baseMessage = '基准提示词不能为空。';
+      lab.baseMessageIsError = true;
+      renderPromptLabBase(lab);
+      return;
+    }
+    lab.baseBusy = true;
+    lab.baseBusyKind = 'save';
+    lab.baseMessage = '';
+    lab.baseMessageIsError = false;
+    renderPromptLab();
+    try {
+      const list = await api.saveAgentPrompt({ stage, text });
+      if (state.promptLab !== lab) return;
+      if (Array.isArray(list)) state.agentPrompts = list;
+      delete lab.baseEdits[stage];
+      lab.baseMessage = '已保存，下一次优化生效。';
+    } catch (error) {
+      if (state.promptLab !== lab) return;
+      lab.baseMessage = (error && error.message) || '保存失败，请重试。';
+      lab.baseMessageIsError = true;
+    } finally {
+      if (state.promptLab === lab) {
+        lab.baseBusy = false;
+        lab.baseBusyKind = '';
+        renderPromptLab();
+      }
+    }
+  }
+
+  async function resetPromptBase() {
+    const lab = state.promptLab;
+    if (!lab || lab.baseBusy || lab.loading) return;
+    const stage = lab.baseStage;
+    lab.baseBusy = true;
+    lab.baseBusyKind = 'reset';
+    lab.baseMessage = '';
+    lab.baseMessageIsError = false;
+    renderPromptLab();
+    try {
+      const list = await api.resetAgentPrompt(stage);
+      if (state.promptLab !== lab) return;
+      if (Array.isArray(list)) state.agentPrompts = list;
+      delete lab.baseEdits[stage];
+      lab.baseMessage = '已恢复默认。';
+    } catch (error) {
+      if (state.promptLab !== lab) return;
+      lab.baseMessage = (error && error.message) || '保存失败，请重试。';
+      lab.baseMessageIsError = true;
+    } finally {
+      if (state.promptLab === lab) {
+        lab.baseBusy = false;
+        lab.baseBusyKind = '';
+        renderPromptLab();
+      }
+    }
+  }
+
+  async function upgradePromptBase() {
+    const lab = state.promptLab;
+    if (!lab || lab.baseBusy || lab.loading) return;
+    const stage = lab.baseStage;
+    const text = promptBaseDraft(lab);
+    if (!text.trim()) {
+      lab.baseMessage = '基准提示词不能为空。';
+      lab.baseMessageIsError = true;
+      renderPromptLabBase(lab);
+      return;
+    }
+    const context = promptLabModel();
+    if (!context) {
+      lab.baseMessage = '请先在「模型设置」中配置提示词模型，再使用润色。';
+      lab.baseMessageIsError = true;
+      renderPromptLab();
+      return;
+    }
+    lab.baseBusy = true;
+    lab.baseBusyKind = 'upgrade';
+    lab.baseMessage = '';
+    lab.baseMessageIsError = false;
+    renderPromptLab();
+    try {
+      const result = await api.upgradeAgentPrompt({
+        stage, text, thinkingLevel: lab.thinking,
+        profileId: context.assistant.id, modelId: context.assistant.selectedModel
+      });
+      if (state.promptLab !== lab) return;
+      if (!result || typeof result.upgraded !== 'string' || !result.upgraded.trim()) throw new Error('模型返回的升级结果不完整，请重试。');
+      lab.baseEdits[stage] = result.upgraded;
+      lab.baseBusyKind = 'save';
+      renderPromptLab();
+      const list = await api.saveAgentPrompt({ stage, text: result.upgraded });
+      if (state.promptLab !== lab) return;
+      if (Array.isArray(list)) state.agentPrompts = list;
+      delete lab.baseEdits[stage];
+      lab.baseMessage = '已升级并启用。';
+    } catch (error) {
+      if (state.promptLab !== lab) return;
+      lab.baseMessage = (error && error.message) || '升级失败，请重试。';
+      lab.baseMessageIsError = true;
+    } finally {
+      if (state.promptLab === lab) {
+        lab.baseBusy = false;
+        lab.baseBusyKind = '';
+        renderPromptLab();
+      }
+    }
+  }
+
   function openPromptLab() {
     if (isBusy() || state.promptLab) return;
     const prompt = $('#promptInput').value.trim();
@@ -1607,6 +1830,22 @@
     };
     resetPromptLabRun(state.promptLab);
     state.promptLab.reply = '';
+    state.promptLab.thinking = savedPromptThinking();
+    state.promptLab.baseOpen = false;
+    state.promptLab.baseStage = 'agent-draft';
+    state.promptLab.baseEdits = {};
+    state.promptLab.baseBusy = false;
+    state.promptLab.baseBusyKind = '';
+    state.promptLab.baseMessage = '';
+    state.promptLab.baseMessageIsError = false;
+    if (!state.agentPrompts.length) {
+      api.getAgentPrompts().then(list => {
+        if (Array.isArray(list)) {
+          state.agentPrompts = list;
+          if (state.promptLab) renderPromptLab();
+        }
+      }).catch(() => {});
+    }
     $('#promptLabInstruction').value = '';
     const replyInput = $('#promptLabReply');
     if (replyInput) replyInput.value = '';
@@ -1657,6 +1896,13 @@
     const refNote = $('#promptLabRefNote');
     refNote.hidden = !lab.refCount;
     refNote.textContent = lab.refCount ? '已带上参考图一起理解；仅支持视觉的提示词模型能看到图片。' : '';
+    const thinkingSelect = $('#promptLabThinking');
+    if (thinkingSelect) {
+      const thinking = lab.thinking || 'auto';
+      if (thinkingSelect.value !== thinking) thinkingSelect.value = thinking;
+      thinkingSelect.disabled = loading || !!lab.baseBusy;
+    }
+    renderPromptLabBase(lab);
     $('#promptLabOriginal').textContent = lab.original;
     $('#promptLabOriginalCount').textContent = `${lab.original.length} / ${MAX_PROMPT_CHARS}`;
     $$('#promptLabAgent .pa-step').forEach(el => {
@@ -1708,7 +1954,7 @@
     setPromptLabLabel(retryBtn, loading ? 'Agent 正在工作…' : startIdle ? '开始优化' : '重新生成');
     retryBtn.classList.toggle('btn-primary', startIdle);
     retryBtn.classList.toggle('promptlab-ghost-btn', !startIdle);
-    retryBtn.disabled = loading || awaiting || !customReady;
+    retryBtn.disabled = loading || awaiting || !customReady || !!lab.baseBusy;
     $('#promptLabApplyBtn').hidden = !hasResult;
     $('#promptLabAppendBtn').hidden = !hasResult;
     $('#promptLabApplyBtn').disabled = !canApply;
@@ -1767,6 +2013,14 @@
     if (!lab || lab.loading) return;
     const prompt = lab.original.trim();
     if (!prompt) return;
+    if (promptBaseHasUnsaved(lab)) {
+      lab.baseOpen = true;
+      lab.baseMessage = '有未保存修改，请先点击「保存修改」，或点「恢复默认」。';
+      lab.baseMessageIsError = true;
+      renderPromptLab();
+      showToast('有未保存修改，请先点击「保存修改」，或点「恢复默认」。');
+      return;
+    }
     if (lab.mode === 'custom' && !lab.instruction.trim()) {
       lab.result = '';
       lab.error = '';
@@ -1794,7 +2048,8 @@
       prompt,
       sources: promptPayloadSources(),
       mode: lab.mode,
-      instruction: lab.mode === 'custom' ? lab.instruction.trim() : ''
+      instruction: lab.mode === 'custom' ? lab.instruction.trim() : '',
+      thinkingLevel: lab.thinking || 'auto'
     };
     if (kind === 'fresh') {
       resetPromptLabRun(lab);
@@ -2845,6 +3100,25 @@
     });
     $('#promptLabReplyBtn').addEventListener('click', submitPromptLabReply);
     $('#promptLabSkipQuestionsBtn').addEventListener('click', () => startPromptLabRequest('skip'));
+    $('#promptLabThinking').addEventListener('change', event => {
+      const lab = state.promptLab;
+      if (!lab) return;
+      const value = event.target.value;
+      if (!PROMPT_THINKING_LEVELS.includes(value)) return;
+      lab.thinking = value;
+      try { localStorage.setItem(PROMPT_THINKING_STORAGE_KEY, value); } catch { /* ignore */ }
+      renderPromptLab();
+    });
+    $('#promptLabBaseToggle').addEventListener('click', togglePromptLabBase);
+    $('#promptLabBaseTabs').addEventListener('click', event => {
+      const button = event.target.closest('[data-base-stage]');
+      if (!button || !event.currentTarget.contains(button)) return;
+      selectPromptBaseStage(button.dataset.baseStage);
+    });
+    $('#promptLabBaseEditor').addEventListener('input', event => updatePromptBaseDraft(event.target.value));
+    $('#promptLabBaseSaveBtn').addEventListener('click', () => { void savePromptBaseDraft(); });
+    $('#promptLabBaseResetBtn').addEventListener('click', () => { void resetPromptBase(); });
+    $('#promptLabBaseUpgradeBtn').addEventListener('click', () => { void upgradePromptBase(); });
     $('#changeSourceBtn').addEventListener('click', pickSource);
     $('#addSourceBtn').addEventListener('click', pickSource);
     $('#resetSourceBtn').addEventListener('click', () => resetSource(true));
@@ -3197,6 +3471,10 @@
         const presets = await api.getProviderPresets();
         if (Array.isArray(presets)) state.providerPresets = presets;
       } catch { /* presets are additive; the manual settings still work */ }
+      try {
+        const agentPrompts = await api.getAgentPrompts();
+        if (Array.isArray(agentPrompts)) state.agentPrompts = agentPrompts;
+      } catch { /* base prompt editing is optional for polishing */ }
       applyBackendState(data, { resetPrompt: true });
       renderAll();
       renderView();
