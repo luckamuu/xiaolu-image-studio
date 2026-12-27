@@ -52,6 +52,7 @@ test('provider presets: curated models are normalized with the right kind for th
   assert.ok(byId.openai.models.image.length >= 5);
   assert.ok(byId.openai.models.image.some(model => model.id === 'gpt-image-2.6-sunburst'));
   assert.ok(byId.openai.models.prompt.some(model => model.id === 'gpt-5.4-mini'));
+  assert.ok(byId.openai.models.prompt.some(model => model.id === 'gpt-6.3-astra'));
   assert.ok(byId.gemini.models.image.some(model => model.id === 'gemini-3-pro-image'));
   assert.ok(byId.gemini.models.prompt.some(model => model.id === 'gemini-3.8-flash'));
   assert.ok(byId.anthropic.models.prompt.some(model => model.id === 'claude-sonnet-latest'));

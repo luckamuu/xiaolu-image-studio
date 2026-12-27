@@ -29,7 +29,7 @@ const PROVIDER_PRESETS = [
         'gpt-image-1',
         'dall-e-3'
       ],
-      prompt: ['gpt-5.4-mini', 'gpt-5.4', 'gpt-4.1-mini', 'gpt-4o-mini']
+      prompt: ['gpt-6.3-astra', 'gpt-5.4-mini', 'gpt-5.4', 'gpt-4.1-mini', 'gpt-4o-mini']
     }
   },
   {

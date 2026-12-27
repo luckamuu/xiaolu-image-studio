@@ -4,7 +4,7 @@
   <h1>小鹿繪境 · Xiaolu Huijing Image Studio</h1>
   <p>一個屬於你的本地 AI 圖像創作工作臺：文生圖、帶圖改圖、繼續修改、版本分組圖庫，四語言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.2-3b82f6?style=flat-square" alt="release v1.6.2" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.3-3b82f6?style=flat-square" alt="release v1.6.3" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下載最新版安裝包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 當前版本：**v1.6.2**（Windows 10 / 11 · x64）
-- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.6.2-x64.exe`
+- 當前版本：**v1.6.3**（Windows 10 / 11 · x64）
+- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.6.3-x64.exe`
 - 雙擊安裝，選擇安裝目錄；安裝完成後會創建桌面和開始菜單快捷方式（「小鹿繪境」）。
 - 需要自己的 API Key，軟件不附帶任何額度或內置 Key。
 - 當前安裝包**未配置代碼簽名證書**；Windows SmartScreen 可能提示「未知發佈者」，可點「更多信息 → 仍要運行」。安裝包 SHA-256 會寫在對應 Release 的說明裡，可自行校驗。
@@ -178,7 +178,14 @@ release/                  打包輸出（已 gitignore）
 - 圖庫 E2E（臨時副本）：搜索、建組、重命名、多選移動、拖拽歸類、整組刪除 + 文件清理、解散、全選刪除、空狀態、同組版本切換。
 - 界面語言：簡體 / 繁體 / English / 日本語 切換與刷新保持；英文模式掃描主界面、模型設置、圖庫和彈窗的文案及屬性無漏翻。
 
-## 版本亮點 · v1.6.2
+## 版本亮點 · v1.6.3
+
+- 修復 GPT‑6.x 無法被識別為提示詞模型：在 OpenAI 協議下，`gpt-6.3-astra` 等 `gpt-*` 數字版本被判定為「其他」並從載入結果中過濾，導致 OpenAI 服務商組一直載入不出來。
+- 現在 OpenAI 協議下 GPT‑6.x 會作為文字模型載入，並標記為支援視覺；OpenAI 預設的提示詞模型列表也加入了 `gpt-6.3-astra`。
+- 中轉站透過 Gemini 相容接口回傳 OpenAI 系聊天模型時，Gemini 協議下也會保留這些模型；儲存後重新開啟也不會遺失。
+- 42 項測試和模型預設 E2E 通過（E2E 在 OpenAI 與 Gemini 兩種協議下都載入了 `gpt-6.3-astra`）。
+
+### v1.6.2 亮點
 
 - 修復模型設定裡「顯示」對已儲存 API Key 點了沒反應：之前已儲存的 Key 預設不會填入輸入框，按鈕只是切換了空輸入框的類型。
 - 現在點「顯示」會按需在本機解密並顯示已儲存的 Key，再點「隱藏」恢復圓點；預設仍然隱藏，只有點擊時才回顯。

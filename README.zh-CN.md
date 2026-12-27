@@ -4,7 +4,7 @@
   <h1>小鹿绘境 · Xiaolu Huijing Image Studio</h1>
   <p>一个属于你的本地 AI 图像创作工作台：文生图、带图改图、继续修改、版本分组图库，四语言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.2-3b82f6?style=flat-square" alt="release v1.6.2" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.3-3b82f6?style=flat-square" alt="release v1.6.3" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下载最新版安装包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 当前版本：**v1.6.2**（Windows 10 / 11 · x64）
-- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.6.2-x64.exe`
+- 当前版本：**v1.6.3**（Windows 10 / 11 · x64）
+- 安装包：`Xiaoluhuijing-Image-Studio-Setup-1.6.3-x64.exe`
 - 双击安装，选择安装目录；安装完成后会创建桌面和开始菜单快捷方式（「小鹿绘境」）。
 - 需要自己的 API Key，软件不附带任何额度或内置 Key。
 - 当前安装包**未配置代码签名证书**；Windows SmartScreen 可能提示「未知发布者」，可点「更多信息 → 仍要运行」。安装包 SHA-256 会写在对应 Release 的说明里，可自行校验。
@@ -178,7 +178,14 @@ release/                  打包输出（已 gitignore）
 - 图库 E2E（临时副本）：搜索、建组、重命名、多选移动、拖拽归类、整组删除 + 文件清理、解散、全选删除、空状态、同组版本切换。
 - 界面语言：简体 / 繁體 / English / 日本語 切换与刷新保持；英文模式扫描主界面、模型设置、图库和弹窗的文案及属性无漏翻。
 
-## 版本亮点 · v1.6.2
+## 版本亮点 · v1.6.3
+
+- 修复 GPT‑6.x 无法被识别为提示词模型：在 OpenAI 协议下，`gpt-6.3-astra` 等 `gpt-*` 数字版本被判定为「其他」并从加载结果中过滤，导致 OpenAI 服务商组一直加载不出来。
+- 现在 OpenAI 协议下 GPT‑6.x 会作为文本模型加载，并标记为支持视觉；OpenAI 预设的提示词模型列表也加入了 `gpt-6.3-astra`。
+- 中转站通过 Gemini 兼容接口返回 OpenAI 系聊天模型时，Gemini 协议下也会保留这些模型；保存后重新打开也不会丢。
+- 42 项测试和模型预设 E2E 通过（E2E 在 OpenAI 与 Gemini 两种协议下都加载了 `gpt-6.3-astra`）。
+
+### v1.6.2 亮点
 
 - 修复模型设置里「显示」对已保存 API Key 点了没反应：之前已保存的 Key 默认不会填入输入框，按钮只是切换了空输入框的类型。
 - 现在点「显示」会按需在本地解密并显示已保存的 Key，再点「隐藏」恢复圆点；默认仍然隐藏，只有点击时才回显。

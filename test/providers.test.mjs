@@ -198,9 +198,35 @@ test('capabilities: text models are recognised for prompt roles (DeepSeek, OpenA
   assert.equal(caps.normalizeModel('openai', { id: 'deepseek-chat' }).kind, 'text');
   assert.equal(caps.normalizeModel('openai', { id: 'deepseek-reasoner' }).kind, 'text');
   assert.equal(caps.normalizeModel('openai', { id: 'gpt-4o-mini' }).kind, 'text');
+  assert.equal(caps.normalizeModel('openai', { id: 'gpt-6.3-astra' }).kind, 'text');
+  assert.equal(caps.normalizeModel('openai', { id: 'gpt-6.3-astra' }).capabilities.vision, true);
+  assert.equal(caps.normalizeModel('openai', { id: 'gpt-7-preview' }).kind, 'text');
   assert.equal(caps.normalizeModel('openai', { id: 'text-embedding-3-small' }).kind, 'other');
   assert.equal(caps.normalizeModel('gemini', { id: 'gemini-3.8-flash' }).kind, 'text');
   assert.equal(caps.normalizeModel('gemini', { id: 'gemini-3-pro-image' }).kind, 'image');
+  // Relays may expose OpenAI-family chat models on their Gemini-compatible endpoint.
+  assert.equal(caps.normalizeModel('gemini', { id: 'gpt-6.3-astra' }, { role: 'prompt' }).kind, 'text');
+  assert.deepEqual(
+    caps.normalizeLoadedModels('openai', [
+      { id: 'gpt-6.3-astra' }, { id: 'gpt-image-2.6-sunburst' }, { id: 'deepseek-chat' }
+    ], 'prompt').map(model => model.id).sort(),
+    ['deepseek-chat', 'gpt-6.3-astra']
+  );
+  assert.deepEqual(
+    caps.normalizeLoadedModels('gemini', [
+      { id: 'gpt-6.3-astra' }, { id: 'gemini-3.8-flash' }, { id: 'text-embedding-3-small' }
+    ], 'prompt').map(model => model.id).sort(),
+    ['gemini-3.8-flash', 'gpt-6.3-astra']
+  );
+  // Loaded (remote) models must survive save / reopen sanitisation too.
+  assert.deepEqual(
+    caps.sanitizeModels('openai', [{ id: 'gpt-6.3-astra' }, { id: 'gpt-image-1.5' }], 'prompt').map(model => model.id),
+    ['gpt-6.3-astra']
+  );
+  assert.deepEqual(
+    caps.sanitizeModels('gemini', [{ id: 'gpt-6.3-astra' }, { id: 'gemini-3-pro-image' }], 'prompt').map(model => model.id),
+    ['gpt-6.3-astra']
+  );
   const manual = caps.normalizeModel('openai', { id: 'my-prompt-model', source: 'manual', manual: true }, { role: 'prompt' });
   assert.equal(manual.kind, 'text');
   const kept = caps.sanitizeModels('openai', [

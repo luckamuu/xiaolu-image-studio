@@ -165,6 +165,7 @@ const server = http.createServer(async (req, res) => {
         { id: 'gpt-image-1', object: 'model', created: 1, owned_by: 'mock' },
         { id: 'dall-e-3', object: 'model', created: 1, owned_by: 'mock' },
         { id: 'gpt-4o-mini', object: 'model', created: 1, owned_by: 'mock' },
+        { id: 'gpt-6.3-astra', object: 'model', created: 1, owned_by: 'mock' },
         { id: 'deepseek-chat', object: 'model', created: 1, owned_by: 'mock' }
       ] });
     }
@@ -218,6 +219,7 @@ const server = http.createServer(async (req, res) => {
         if (!geminiAuthOk(req, url)) return sendJson(res, 401, { error: { code: 401, message: 'API key not valid. Please pass a valid API key.', status: 'UNAUTHENTICATED' } });
         return sendJson(res, 200, { models: [
           { name: 'models/gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', supportedActions: ['generateContent'] },
+          { name: 'models/gpt-6.3-astra', displayName: 'GPT-6.3 Astra', supportedActions: ['generateContent'] },
           { name: 'models/gemini-2.5-flash-image', displayName: 'Gemini 2.5 Flash Image', supportedActions: ['generateContent'] },
           { name: 'models/gemini-3-pro-image', displayName: 'Gemini 3 Pro Image', supportedActions: ['generateContent'] },
           { name: 'models/imagen-4.0-generate-001', displayName: 'Imagen 4', supportedActions: ['predict'] }

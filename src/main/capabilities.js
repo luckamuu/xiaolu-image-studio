@@ -101,19 +101,27 @@ function manualImageCaps(protocol, supportsEdit) {
   };
 }
 
+const OPENAI_TEXT_EXCLUDE_RE = /embed|embedding|tts|whisper|transcri|audio|realtime|moderation|dall-e|gpt-image|chatgpt-image|sora|veo|imagen|image|video|rerank|bge-/;
+
+/** OpenAI-compatible chat / reasoning model ids (also exposed by relay Gemini endpoints). */
+function isOpenAITextModelId(s) {
+  if (OPENAI_TEXT_EXCLUDE_RE.test(s)) return false;
+  return /gpt-3\.5|gpt-\d|gpt-oss|chatgpt|(?:^|[-_/])o\d+(?:[-_.]|$)|deepseek|claude|gemini|qwen|qwq|glm|chatglm|llama|mistral|mixtral|magistral|grok|kimi|moonshot|doubao|ernie|hunyuan|baichuan|stepfun|minimax|abab|command|sonar|phi-|gemma|codestral|devstral|nova|jamba|olmo|granite|internlm|cogito|pangu|chat|instruct|reasoner/.test(s);
+}
+
 /** Chat / reasoning models that can be used as a prompt-refinement model. */
 function isTextModelId(protocol, id) {
   const s = String(id || '').toLowerCase();
   if (!s) return false;
   if (protocol === 'anthropic') return true;
   if (protocol === 'gemini') {
-    if (/embed|embedding|aqa|tts|native-audio|audio|live|image|imagen|nano[-_ ]?banana|veo|robotics/.test(s)) return false;
-    return /(^|\/)(gemini|gemma)([-._/]|$)/.test(s) || /gemini|gemma/.test(s);
+    if (/embed|embedding|aqa|tts|native-audio|audio|live|image|imagen|nano[-_ ]?banana|veo|robotics|video|rerank/.test(s)) return false;
+    if (/gemini|gemma/.test(s)) return true;
+    // Relays commonly expose OpenAI / DeepSeek / Claude chat models through
+    // their Gemini-compatible model list; keep those selectable as prompt models.
+    return isOpenAITextModelId(s);
   }
-  if (protocol === 'openai') {
-    if (/embed|embedding|tts|whisper|transcri|audio|realtime|moderation|dall-e|gpt-image|chatgpt-image|sora|veo|imagen|image|video|rerank|bge-/.test(s)) return false;
-    return /gpt-3\.5|gpt-4|gpt-5|gpt-oss|chatgpt|(?:^|[-_/])o[134](?:[-_.]|$)|deepseek|claude|gemini|qwen|qwq|glm|chatglm|llama|mistral|mixtral|magistral|grok|kimi|moonshot|doubao|ernie|hunyuan|baichuan|stepfun|minimax|abab|command|sonar|phi-|gemma|codestral|devstral|nova|jamba|olmo|granite|internlm|cogito|pangu|chat|instruct|reasoner/.test(s);
-  }
+  if (protocol === 'openai') return isOpenAITextModelId(s);
   return false;
 }
 
@@ -175,7 +183,7 @@ function inferFromId(protocol, id, manual = false, manualEdit = false, role = 'i
     if (!knownGpt && !isDalle3 && !isDalle2 && !imageish) {
       if (manual) return manualImageCaps('openai', manualEdit);
       if (isTextModelId('openai', s)) {
-        const vision = /gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-5|(?:^|[-_/])o[134](?:[-_.]|$)/.test(s);
+        const vision = /gpt-(?:4o|4\.1|4-turbo|[5-9]|\d{2,})|(?:^|[-_/])o[1-9](?:[-_.]|$)/.test(s);
         return { kind: 'text', recommended: false, capabilities: { ...emptyCapabilities('text'), vision } };
       }
       return { kind: 'other', recommended: false, capabilities: emptyCapabilities('other') };
