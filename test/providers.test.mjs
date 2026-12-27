@@ -573,16 +573,19 @@ test('Anthropic: prompt optimization streams text_delta events and honours the s
 });
 
 test('thinking levels: normalized value maps to each protocol, auto stays omitted', () => {
-  assert.deepEqual(thinking.THINKING_LEVELS, ['auto', 'low', 'medium', 'high', 'max']);
+  assert.deepEqual(thinking.THINKING_LEVELS, ['auto', 'low', 'medium', 'high', 'xhigh', 'max']);
   assert.equal(thinking.normalizeThinkingLevel('HIGH'), 'high');
   assert.equal(thinking.normalizeThinkingLevel('bogus'), 'auto');
   assert.equal(thinking.normalizeThinkingLevel(null), 'auto');
   assert.equal(thinking.openAIReasoningEffort('auto'), null);
   assert.equal(thinking.openAIReasoningEffort('low'), 'low');
+  assert.equal(thinking.openAIReasoningEffort('xhigh'), 'xhigh');
   assert.equal(thinking.openAIReasoningEffort('max'), 'max');
   assert.deepEqual(thinking.geminiThinkingConfig('gemini-3.8-flash', 'medium'), { thinkingLevel: 'medium' });
-  assert.deepEqual(thinking.geminiThinkingConfig('gemini-3.8-flash', 'max'), { thinkingLevel: 'high' });
+  assert.deepEqual(thinking.geminiThinkingConfig('gemini-3.8-flash', 'xhigh'), { thinkingLevel: 'xhigh' });
+  assert.deepEqual(thinking.geminiThinkingConfig('gemini-3.8-flash', 'max'), { thinkingLevel: 'xhigh' });
   assert.deepEqual(thinking.geminiThinkingConfig('gemini-2.5-flash', 'low'), { thinkingBudget: 1024 });
+  assert.deepEqual(thinking.geminiThinkingConfig('gemini-2.5-flash', 'xhigh'), { thinkingBudget: 12288 });
   assert.equal(thinking.geminiThinkingConfig('gemini-2.5-flash', 'auto'), null);
   assert.equal(thinking.anthropicOutputConfig('auto'), null);
   assert.deepEqual(thinking.anthropicOutputConfig('high'), { effort: 'high' });

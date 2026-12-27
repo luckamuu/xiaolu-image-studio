@@ -1395,7 +1395,7 @@
   const PROMPT_MODES = ['polish', 'enrich', 'concise', 'english', 'custom'];
   const PROMPT_MODE_STORAGE_KEY = 'huijing.promptMode';
   const PROMPT_THINKING_STORAGE_KEY = 'huijing.promptThinking';
-  const PROMPT_THINKING_LEVELS = ['auto', 'low', 'medium', 'high', 'max'];
+  const PROMPT_THINKING_LEVELS = ['auto', 'low', 'medium', 'high', 'xhigh', 'max'];
   let promptLabTimer = null;
 
   function promptLabModel() {

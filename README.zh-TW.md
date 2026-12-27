@@ -4,7 +4,7 @@
   <h1>小鹿繪境 · Xiaolu Huijing Image Studio</h1>
   <p>一個屬於你的本地 AI 圖像創作工作臺：文生圖、帶圖改圖、繼續修改、版本分組圖庫，四語言界面。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.0-3b82f6?style=flat-square" alt="release v1.6.0" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.1-3b82f6?style=flat-square" alt="release v1.6.1" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ 前往 Releases 下載最新版安裝包](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 當前版本：**v1.6.0**（Windows 10 / 11 · x64）
-- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.6.0-x64.exe`
+- 當前版本：**v1.6.1**（Windows 10 / 11 · x64）
+- 安裝包：`Xiaoluhuijing-Image-Studio-Setup-1.6.1-x64.exe`
 - 雙擊安裝，選擇安裝目錄；安裝完成後會創建桌面和開始菜單快捷方式（「小鹿繪境」）。
 - 需要自己的 API Key，軟件不附帶任何額度或內置 Key。
 - 當前安裝包**未配置代碼簽名證書**；Windows SmartScreen 可能提示「未知發佈者」，可點「更多信息 → 仍要運行」。安裝包 SHA-256 會寫在對應 Release 的說明裡，可自行校驗。
@@ -178,7 +178,13 @@ release/                  打包輸出（已 gitignore）
 - 圖庫 E2E（臨時副本）：搜索、建組、重命名、多選移動、拖拽歸類、整組刪除 + 文件清理、解散、全選刪除、空狀態、同組版本切換。
 - 界面語言：簡體 / 繁體 / English / 日本語 切換與刷新保持；英文模式掃描主界面、模型設置、圖庫和彈窗的文案及屬性無漏翻。
 
-## 版本亮點 · v1.6.0
+## 版本亮點 · v1.6.1
+
+- 補充「**極高（xhigh）**」思考檔位：現在是 預設 / 低 / 中 / 高 / 極高 / 最高，覆蓋 GPT-6.3 的 low / medium / high / xhigh / max 五檔。
+- OpenAI 相容接口直接傳送 `reasoning_effort: "xhigh"`；Gemini 3 系列傳送 `thinkingLevel: "xhigh"`（Gemini 2.5 映射為更充足的 `thinkingBudget`，max 歸一到可用的最高 xhigh）；Claude 的 `output_config.effort` 支援 xhigh。
+- 42 項測試和思考等級 / 基準提示詞 E2E 繼續通過。
+
+### v1.6.0 亮點
 
 - 提示詞潤色 Agent 新增「**思考等級**」：預設 / 低 / 中 / 高 / 最高。選擇會用於 Agent 的每個階段（理解、起草、核對、修訂、後續修改），也用於「升級提示詞」；留「預設」時不額外傳參數，保持原本行為。
 - 各協議映射：OpenAI 相容 / DeepSeek 用 `reasoning_effort`；Gemini 3+ 用 `thinkingLevel`（2.5 系列用 `thinkingBudget`）；Claude 用 `output_config.effort`。不同模型支援不同；若不支援，改回「預設」即可。

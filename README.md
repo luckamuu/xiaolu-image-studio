@@ -4,7 +4,7 @@
   <h1>Xiaolu Huijing · AI Image Studio</h1>
   <p>A local AI image workspace of your own: text-to-image, reference-guided editing, versioned edits, a grouped gallery, and a four-language interface.</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.0-3b82f6?style=flat-square" alt="release v1.6.0" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.1-3b82f6?style=flat-square" alt="release v1.6.1" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
@@ -28,8 +28,8 @@ Xiaolu Huijing turns two model slots — **an image model** and an **optional pr
 
 **[⬇️ Download the latest installer from Releases](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- Current version: **v1.6.0** (Windows 10 / 11 · x64)
-- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.6.0-x64.exe`
+- Current version: **v1.6.1** (Windows 10 / 11 · x64)
+- Installer: `Xiaoluhuijing-Image-Studio-Setup-1.6.1-x64.exe`
 - Run the installer and choose an install folder. It creates Desktop and Start Menu shortcuts named “小鹿绘境”.
 - Bring your own API key. The app ships with no credits or built-in keys.
 - The installer is **not code-signed**, so Windows SmartScreen may show “Unknown publisher”. Choose “More info → Run anyway” if you trust it. The SHA-256 is listed on the corresponding Release page for verification.
@@ -178,7 +178,13 @@ release/                  build output (gitignored)
 - Gallery E2E (isolated copy): search, create group, rename, multi-select move, drag-to-group, delete group + file cleanup, dissolve, select-all delete, empty state and same-group version switching.
 - UI languages: switching and persistence for 简体 / 繁體 / English / 日本語; scans of main UI, model settings, gallery and dialogs found no untranslated text/attributes in English.
 
-## Highlights in v1.6.0
+## Highlights in v1.6.1
+
+- Added the **xhigh (“Very high”)** thinking level: the choices are now Default / Low / Medium / High / Very high / Max, covering GPT-6.3's five fixed levels low / medium / high / xhigh / max.
+- OpenAI-compatible requests send `reasoning_effort: "xhigh"`; Gemini 3 sends `thinkingLevel: "xhigh"` (Gemini 2.5 maps it to a larger `thinkingBudget`; max normalises to xhigh, the highest available); Claude accepts xhigh through `output_config.effort`.
+- All 42 tests and the thinking-level / base-prompt E2E continue to pass.
+
+### Highlights in v1.6.0
 
 - Prompt-polish agent now has a **Thinking level** control: Default / Low / Medium / High / Max. The choice applies to every agent stage (understand, draft, check, revise, follow-up) and to “Upgrade prompt”; Default sends no extra field and keeps the previous behavior.
 - Per-protocol mapping: OpenAI-compatible / DeepSeek uses `reasoning_effort`; Gemini 3+ uses `thinkingLevel` (2.5 series uses `thinkingBudget`); Claude uses `output_config.effort`. Support differs by model — switch back to Default if a model rejects the parameter.

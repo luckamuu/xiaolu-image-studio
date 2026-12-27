@@ -4,7 +4,7 @@
   <h1>小鹿絵境 · AI Image Studio</h1>
   <p>自分だけのローカル AI 画像制作ワークスペース。テキストからの画像生成、参考画像を使った編集、バージョン管理、グループ分けできるギャラリー、4 言語のインターフェースをひとつに。</p>
   <p>
-    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.0-3b82f6?style=flat-square" alt="release v1.6.0" /></a>
+    <a href="https://github.com/luckamuu/xiaolu-image-studio/releases/latest"><img src="https://img.shields.io/badge/release-v1.6.1-3b82f6?style=flat-square" alt="release v1.6.1" /></a>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0ea5e9?style=flat-square" alt="Windows 10 / 11 x64" />
     <img src="https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square&logo=electron&logoColor=white" alt="Electron 45.8.2" />
     <img src="https://img.shields.io/badge/tests-42%20passed-22c55e?style=flat-square" alt="42 tests passed" />
@@ -28,8 +28,8 @@
 
 **[⬇️ Releases から最新版インストーラーをダウンロード](https://github.com/luckamuu/xiaolu-image-studio/releases/latest)**
 
-- 現在のバージョン：**v1.6.0**（Windows 10 / 11 · x64）
-- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.6.0-x64.exe`
+- 現在のバージョン：**v1.6.1**（Windows 10 / 11 · x64）
+- インストーラー：`Xiaoluhuijing-Image-Studio-Setup-1.6.1-x64.exe`
 - インストーラーを実行し、インストール先を選択します。完了するとデスクトップとスタートメニューに「小鹿绘境」のショートカットが作成されます。
 - API Key はご自身で用意してください。クレジットや組み込みの Key は含まれていません。
 - インストーラーは**コード署名されていません**。Windows SmartScreen で「発行元不明」と表示されることがあります。信頼できる場合は「詳細情報 → 実行」を選んでください。対応する Release ページに SHA-256 を記載しています。
@@ -178,7 +178,13 @@ release/                  ビルド出力（gitignore 対象）
 - ギャラリー E2E（隔離コピー）：検索、グループ作成、名前変更、複数選択移動、ドラッグでの分類、グループ削除とファイル整理、解散、すべて選択して削除、空状態、同グループのバージョン切り替え。
 - UI 言語：简体 / 繁體 / English / 日本語 の切り替えと再読み込み後の維持。英語表示でメイン画面、モデル設定、ギャラリー、ダイアログのテキストと属性に翻訳漏れがないことを確認。
 
-## v1.6.0 のハイライト
+## v1.6.1 のハイライト
+
+- 「**xhigh（非常に高い）**」思考レベルを追加：デフォルト / 低 / 中 / 高 / 非常に高い / 最高 となり、GPT-6.3 の low / medium / high / xhigh / max の 5 段階に対応します。
+- OpenAI 互換には `reasoning_effort: "xhigh"`、Gemini 3 系には `thinkingLevel: "xhigh"` を送ります（Gemini 2.5 ではより大きい `thinkingBudget` に、max は利用可能な最高の xhigh に正規化）。Claude は `output_config.effort` で xhigh を受け付けます。
+- 単体テスト 42 件と思考レベル / ベースプロンプトの E2E は引き続き成功しています。
+
+### v1.6.0 のハイライト
 
 - プロンプト推敲 Agent に「**思考レベル**」を追加：デフォルト / 低 / 中 / 高 / 最高。選択は Agent の全段階（理解・起草・照合・修正・追加修正）と「プロンプトをアップグレード」に使われます。「デフォルト」では余分なパラメータを送らず、従来の動作を保ちます。
 - プロトコル別のマッピング：OpenAI 互換 / DeepSeek は `reasoning_effort`、Gemini 3+ は `thinkingLevel`（2.5 系は `thinkingBudget`）、Claude は `output_config.effort`。モデルによって対応が異なるため、非対応の場合は「デフォルト」に戻してください。

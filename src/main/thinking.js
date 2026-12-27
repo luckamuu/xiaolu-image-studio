@@ -9,8 +9,8 @@
  * leave the decision to the model" so existing calls keep working unchanged.
  */
 
-const THINKING_LEVELS = ['auto', 'low', 'medium', 'high', 'max'];
-const GEMINI_BUDGETS = { low: 1024, medium: 4096, high: 8192, max: 16384 };
+const THINKING_LEVELS = ['auto', 'low', 'medium', 'high', 'xhigh', 'max'];
+const GEMINI_BUDGETS = { low: 1024, medium: 4096, high: 8192, xhigh: 12288, max: 16384 };
 
 function normalizeThinkingLevel(value) {
   const level = String(value == null ? '' : value).trim().toLowerCase();
@@ -33,7 +33,7 @@ function geminiThinkingConfig(modelId, level) {
   if (normalized === 'auto') return null;
   const model = String(modelId || '').toLowerCase();
   if (/gemini-(?:[3-9]|[1-9]\d)/.test(model)) {
-    return { thinkingLevel: normalized === 'max' ? 'high' : normalized };
+    return { thinkingLevel: normalized === 'max' ? 'xhigh' : normalized };
   }
   return { thinkingBudget: GEMINI_BUDGETS[normalized] };
 }
