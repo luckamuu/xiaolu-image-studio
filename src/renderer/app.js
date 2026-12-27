@@ -2535,7 +2535,7 @@
     toggleKeyBtn.setAttribute('aria-pressed', String(draft.showKey));
     $('#' + role + 'ToggleKeyText').textContent = draft.showKey ? '隐藏' : '显示';
     $('#' + role + 'KeyHint').textContent = draft.hasKey
-      ? '已保存的 Key 不会回显；留空将继续使用原 Key。'
+      ? '已安全保存；留空将继续使用原 Key。点「显示」可查看已保存的 Key。'
       : '密钥经 Windows 系统加密保存，页面不会回显已保存的 Key。';
 
     const baseInput = $('#' + role + 'BaseUrlInput');
@@ -3345,13 +3345,40 @@
         if (draft.notice && draft.notice.tone === 'warn') draft.notice = null;
         renderCard(role);
       });
-      $('#' + role + 'ToggleKeyBtn').addEventListener('click', () => {
+      $('#' + role + 'ToggleKeyBtn').addEventListener('click', async () => {
         const draft = currentModal(role);
         if (!draft) return;
-        draft.showKey = !draft.showKey;
-        $('#' + role + 'ApiKeyInput').type = draft.showKey ? 'text' : 'password';
+        const button = $('#' + role + 'ToggleKeyBtn');
+        const willShow = !draft.showKey;
+        if (willShow && !String(draft.apiKey || '').trim() && draft.hasKey) {
+          if (!draft.sourceId) {
+            draft.error = '找不到已保存的 API Key，请重新填写。';
+            renderCard(role);
+            return;
+          }
+          button.disabled = true;
+          try {
+            const revealed = await api.revealApiKey(draft.sourceId);
+            if (currentModal(role) !== draft) return;
+            const key = String((revealed && revealed.apiKey) || '');
+            if (!key) throw new Error('找不到已保存的 API Key，请重新填写。');
+            draft.apiKey = key;
+            draft.showKey = true;
+            draft.error = null;
+            renderCard(role);
+          } catch (error) {
+            if (currentModal(role) !== draft) return;
+            draft.error = (error && error.message) || '无法读取已保存的 API Key，请重新填写。';
+            draft.showKey = false;
+            renderCard(role);
+          }
+          return;
+        }
+        draft.showKey = willShow;
+        const input = $('#' + role + 'ApiKeyInput');
+        input.type = draft.showKey ? 'text' : 'password';
         $('#' + role + 'ToggleKeyText').textContent = draft.showKey ? '隐藏' : '显示';
-        $('#' + role + 'ToggleKeyBtn').setAttribute('aria-pressed', String(draft.showKey));
+        button.setAttribute('aria-pressed', String(draft.showKey));
       });
       $('#' + role + 'ApiKeyInput').addEventListener('input', event => {
         const draft = currentModal(role);

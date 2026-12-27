@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('huijing', {
   testConnection: draft => invoke('profiles:testConnection', draft),
   saveProfile: draft => invoke('profiles:save', draft),
   saveModelSettings: payload => invoke('settings:saveSlots', payload),
+  revealApiKey: profileId => invoke('settings:revealApiKey', { profileId }),
   selectImageModel: modelId => invoke('settings:selectImageModel', modelId),
   describeManualModel: payload => invoke('models:describeManual', payload),
   pickImage: () => invoke('library:pickImage'),

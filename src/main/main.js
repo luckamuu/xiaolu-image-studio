@@ -117,6 +117,12 @@ function registerIpc() {
   handle('profiles:save', async (_event, draft) => store.saveProfile(draft));
   handle('settings:saveSlots', async (_event, payload) => store.saveSlots(payload));
   handle('settings:selectImageModel', async (_event, modelId) => store.selectImageModel(modelId));
+  handle('settings:revealApiKey', async (_event, payload) => {
+    const profileId = payload && typeof payload.profileId === 'string' ? payload.profileId : '';
+    const profile = profileId ? store.getRawProfile(profileId) : null;
+    if (!profile) throw new UserError('找不到已保存的 API Key，请重新填写。');
+    return { apiKey: store.decryptKey(profile) };
+  });
 
   handle('models:describeManual', async (_event, payload) => {
     const protocol = payload && payload.protocol;

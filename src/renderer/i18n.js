@@ -463,7 +463,10 @@ const STRINGS = {
     "升级失败，请重试。": "升級失敗，請重試。",
     "基准提示词不能为空。": "基準提示詞不能為空。",
     "模型返回的升级结果不完整，请重试。": "模型回傳的升級結果不完整，請重試。",
-    "未知的基准提示词。": "未知的基準提示詞。"
+    "未知的基准提示词。": "未知的基準提示詞。",
+    "已安全保存；留空将继续使用原 Key。点「显示」可查看已保存的 Key。": "已安全儲存；留空將繼續使用原 Key。點「顯示」可查看已儲存的 Key。",
+    "找不到已保存的 API Key，请重新填写。": "找不到已儲存的 API Key，請重新填寫。",
+    "无法读取已保存的 API Key，请重新填写。": "無法讀取已儲存的 API Key，請重新填寫。"
   },
   "en": {
     "+ 添加": "+ Add",
@@ -925,7 +928,10 @@ const STRINGS = {
     "升级失败，请重试。": "Upgrade failed. Please try again.",
     "基准提示词不能为空。": "The base prompt cannot be empty.",
     "模型返回的升级结果不完整，请重试。": "The model returned an incomplete upgrade. Please try again.",
-    "未知的基准提示词。": "Unknown base prompt."
+    "未知的基准提示词。": "Unknown base prompt.",
+    "已安全保存；留空将继续使用原 Key。点「显示」可查看已保存的 Key。": "Saved securely. Leave blank to keep the existing key. Click Show to view the saved key.",
+    "找不到已保存的 API Key，请重新填写。": "Could not find the saved API Key. Please enter it again.",
+    "无法读取已保存的 API Key，请重新填写。": "Could not read the saved API Key. Please enter it again."
   },
   "ja": {
     "+ 添加": "+ 追加",
@@ -1387,7 +1393,10 @@ const STRINGS = {
     "升级失败，请重试。": "アップグレードに失敗しました。再試行してください。",
     "基准提示词不能为空。": "ベースプロンプトは空にできません。",
     "模型返回的升级结果不完整，请重试。": "モデルからのアップグレード結果が不完全です。再試行してください。",
-    "未知的基准提示词。": "不明なベースプロンプトです。"
+    "未知的基准提示词。": "不明なベースプロンプトです。",
+    "已安全保存；留空将继续使用原 Key。点「显示」可查看已保存的 Key。": "安全に保存済みです。空欄なら既存の Key を引き続き使用します。「表示」で保存済みの Key を確認できます。",
+    "找不到已保存的 API Key，请重新填写。": "保存済みの API Key が見つかりません。もう一度入力してください。",
+    "无法读取已保存的 API Key，请重新填写。": "保存済みの API Key を読み取れません。もう一度入力してください。"
   }
 };
 const RAW_PATTERNS = [
